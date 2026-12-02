@@ -32,11 +32,9 @@ vi.mock('@/lib/core/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }))
 
+const mockRefresh = vi.fn()
 vi.mock('next/cache', () => ({
-  revalidateTag: vi.fn(),
-  updateTag: vi.fn(),
-  cacheLife: vi.fn(),
-  cacheTag: vi.fn(),
+  refresh: (...args: unknown[]) => mockRefresh(...args),
 }))
 
 const mockRefundPaymentViaStripe = vi.fn(async (_arg?: unknown) => ({

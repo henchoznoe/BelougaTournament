@@ -6,7 +6,7 @@
  * Copyright (c) 2026 Noé Henchoz
  */
 
-import { cacheLife } from 'next/cache'
+import { connection } from 'next/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // ---------------------------------------------------------------------------
@@ -17,7 +17,6 @@ vi.mock('server-only', () => ({}))
 vi.mock('next/server', () => ({
   connection: vi.fn().mockResolvedValue(undefined),
 }))
-vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }))
 vi.mock('@/lib/core/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }))
@@ -994,7 +993,7 @@ describe('getPublishedTournaments', () => {
     const result = await getPublishedTournaments()
 
     expect(result).toEqual([MOCK_PUBLIC_LIST_ITEM])
-    expect(cacheLife).toHaveBeenCalledWith('catalog')
+    expect(connection).toHaveBeenCalled()
     expect(mockFindMany).toHaveBeenCalledWith({
       where: { status: 'PUBLISHED' },
       orderBy: { startDate: 'asc' },
@@ -1118,7 +1117,7 @@ describe('getPublicTournamentBySlug', () => {
     const result = await getPublicTournamentBySlug('valorant-cup')
 
     expect(result).toEqual(MOCK_PUBLIC_DETAIL)
-    expect(cacheLife).toHaveBeenCalledWith('operational')
+    expect(connection).toHaveBeenCalled()
     expect(mockFindFirst).toHaveBeenCalledWith({
       where: {
         slug: 'valorant-cup',

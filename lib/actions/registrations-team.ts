@@ -11,15 +11,10 @@
 import { del } from '@vercel/blob'
 import { authenticatedAction } from '@/lib/actions/safe-action'
 import { runSerializableTransaction } from '@/lib/actions/serializable-transaction'
-import { CACHE_TAGS } from '@/lib/config/constants'
 import { logger } from '@/lib/core/logger'
 import prisma from '@/lib/core/prisma'
 import type { ActionState } from '@/lib/types/actions'
 import type { TeamMemberWithTeam } from '@/lib/types/team'
-import {
-  expireActionTags,
-  invalidateTournamentParticipation,
-} from '@/lib/utils/cache-invalidation'
 import { handleCaptainSuccession, syncTeamFullState } from '@/lib/utils/team'
 import {
   adminDeleteTeamLogoSchema,
@@ -189,13 +184,6 @@ export const adminChangeTeam = authenticatedAction({
       throw error
     }
 
-    await invalidateTournamentParticipation(
-      registration.tournament.id,
-      registration.userId,
-    )
-    expireActionTags([CACHE_TAGS.DASHBOARD_REGISTRATIONS])
-    expireActionTags([CACHE_TAGS.DASHBOARD_STATS])
-
     return {
       success: true,
       message: `${registration.user.name} a été déplacé vers ${targetTeam.name}.`,
@@ -249,10 +237,6 @@ export const adminPromoteCaptain = authenticatedAction({
       data: { captainId: data.userId },
     })
 
-    await invalidateTournamentParticipation(team.tournamentId)
-    expireActionTags([CACHE_TAGS.DASHBOARD_REGISTRATIONS])
-    expireActionTags([CACHE_TAGS.DASHBOARD_STATS])
-
     return {
       success: true,
       message: 'Le capitaine a été mis à jour.',
@@ -300,9 +284,6 @@ export const adminUpdateTeamName = authenticatedAction({
       data: { name: data.name },
     })
 
-    await invalidateTournamentParticipation(team.tournamentId)
-    expireActionTags([CACHE_TAGS.DASHBOARD_REGISTRATIONS])
-
     return { success: true, message: "Le nom de l'équipe a été mis à jour." }
   },
 })
@@ -339,8 +320,6 @@ export const adminDeleteTeamLogo = authenticatedAction({
       where: { id: team.id },
       data: { logoUrl: null },
     })
-
-    await invalidateTournamentParticipation(team.tournamentId)
 
     return { success: true, message: "Le logo de l'équipe a été supprimé." }
   },

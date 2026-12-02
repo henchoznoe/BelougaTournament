@@ -9,10 +9,9 @@
 'use server'
 
 import { authenticatedAction } from '@/lib/actions/safe-action'
-import { CACHE_TAGS, NOON_UTC_SUFFIX } from '@/lib/config/constants'
+import { NOON_UTC_SUFFIX } from '@/lib/config/constants'
 import prisma from '@/lib/core/prisma'
 import type { ActionState } from '@/lib/types/actions'
-import { expireActionTags } from '@/lib/utils/cache-invalidation'
 import { toNullable } from '@/lib/utils/formatting'
 import {
   deleteSponsorSchema,
@@ -35,9 +34,6 @@ export const createSponsor = authenticatedAction({
       },
     })
 
-    expireActionTags([CACHE_TAGS.SPONSORS])
-    expireActionTags([CACHE_TAGS.DASHBOARD_STATS])
-
     return { success: true, message: 'Le sponsor a été créé.' }
   },
 })
@@ -56,9 +52,6 @@ export const updateSponsor = authenticatedAction({
       },
     })
 
-    expireActionTags([CACHE_TAGS.SPONSORS])
-    expireActionTags([CACHE_TAGS.DASHBOARD_STATS])
-
     return { success: true, message: 'Le sponsor a été mis à jour.' }
   },
 })
@@ -70,9 +63,6 @@ export const deleteSponsor = authenticatedAction({
     await prisma.sponsor.delete({
       where: { id: data.id },
     })
-
-    expireActionTags([CACHE_TAGS.SPONSORS])
-    expireActionTags([CACHE_TAGS.DASHBOARD_STATS])
 
     return { success: true, message: 'Le sponsor a été supprimé.' }
   },
@@ -95,9 +85,6 @@ export const toggleSponsorStatus = authenticatedAction({
       where: { id: data.id },
       data: { enabled: !sponsor.enabled },
     })
-
-    expireActionTags([CACHE_TAGS.SPONSORS])
-    expireActionTags([CACHE_TAGS.DASHBOARD_STATS])
 
     const statusLabel = sponsor.enabled ? 'désactivé' : 'activé'
     return { success: true, message: `Le sponsor a été ${statusLabel}.` }

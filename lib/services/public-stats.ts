@@ -7,8 +7,8 @@
  */
 
 import 'server-only'
-import { cacheLife, cacheTag } from 'next/cache'
-import { CACHE_TAGS } from '@/lib/config/constants'
+import { connection } from 'next/server'
+import { cache } from 'react'
 import { logger } from '@/lib/core/logger'
 import prisma from '@/lib/core/prisma'
 import {
@@ -28,10 +28,8 @@ export interface PublicStats {
 }
 
 /** Aggregates community-wide counts used as social proof on the landing page. */
-export const getPublicStats = async (): Promise<PublicStats> => {
-  'use cache'
-  cacheLife('catalog')
-  cacheTag(CACHE_TAGS.PUBLIC_STATS)
+export const getPublicStats = cache(async (): Promise<PublicStats> => {
+  await connection()
 
   try {
     const [tournaments, players, registrations, gameRows] = await Promise.all([
@@ -55,4 +53,4 @@ export const getPublicStats = async (): Promise<PublicStats> => {
     logger.error({ error }, 'Error fetching public stats')
     throw error
   }
-}
+})

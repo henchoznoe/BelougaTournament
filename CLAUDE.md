@@ -12,7 +12,7 @@ UI text is French. Code, comments, and identifiers are English.
 
 ```bash
 pnpm dev                    # Start dev server
-pnpm build                  # prisma generate -> migrate deploy -> seed -> next build (touches DB!)
+pnpm build                  # prisma generate -> migrate deploy (Vercel only) -> next build
 pnpm test                   # Vitest once
 pnpm test:coverage          # Vitest with coverage (CI uses this)
 pnpm vitest run tests/path/to/file.test.ts  # Single test file
@@ -47,7 +47,7 @@ Additional CI workflows:
 - `app/` — Routes and page orchestration. Route groups: `(public)/`, `admin/`, `api/`
 - `components/` — UI split by domain: `public/`, `admin/`, `ui/` (shadcn primitives), `providers/`
 - `lib/actions/` — Server Actions for mutations via `authenticatedAction()` wrapper
-- `lib/services/` — Read-side cached data access (server-only, `'use cache'`, `cacheTag()`, `cacheLife()`)
+- `lib/services/` — Read-side data access (server-only, uncached: `await connection()` + `React.cache()`)
 - `lib/core/` — Auth, env, logger, Prisma client, Stripe client
 - `lib/validations/` — Zod v4 schemas
 - `lib/config/constants/` — Named constants (new constants go here, not the barrel at `lib/config/constants`)
@@ -58,9 +58,9 @@ Additional CI workflows:
 
 ### Data Access Pattern
 
-**Reads:** `lib/services/*` — server-only, cached with `'use cache'` + `cacheTag()` + `cacheLife()`, `try/catch` with safe fallbacks, `logger.error()`.
+**Reads:** `lib/services/*` — server-only, never cached across requests. Each exported reader starts with `await connection()` and is wrapped in `cache()` from `react` (per-request dedupe only), with `try/catch` + `logger.error()`.
 
-**Writes:** `lib/actions/*` — use `authenticatedAction()` from `lib/actions/safe-action.ts` which centralizes auth, role checks, Zod validation, logging, and Prisma error mapping. Invalidate cache via `revalidateTag()`.
+**Writes:** `lib/actions/*` — use `authenticatedAction()` from `lib/actions/safe-action.ts` which centralizes auth, role checks, Zod validation, logging, and Prisma error mapping. After a successful handler it calls `refresh()` (`next/cache`) so the caller's route re-renders; there are no cache tags to invalidate. Opt out with `refreshOnSuccess: false` only when the caller refreshes itself.
 
 ### Auth & Admin Protection
 
@@ -73,7 +73,13 @@ Additional CI workflows:
 
 ### Caching
 
-`next.config.ts` enables `cacheComponents`. Follow existing pattern of route `loading.tsx` files or `<Suspense>` around dynamic APIs (`headers()`, `cookies()`).
+Rule: **no server data cache.** Every page load or navigation reads the database, so data is always current on reload for every user. `'use cache'` (in-memory per serverless instance) and client stale times caused stale teams/registrations across users, so it was removed.
+
+- `next.config.ts` enables `cacheComponents` only to prerender the data-free shell. Data reads must sit under a route `loading.tsx` or `<Suspense>`; `next build` fails otherwise.
+- Never add `'use cache'`, `cacheTag()`, `unstable_cache`, `updateTag()` or `revalidateTag()`. `tests/architecture/no-data-cache.test.ts` enforces this; the only allowed cache is `app/sitemap.ts` (crawler-facing, `cacheLife('hours')`).
+- Route handlers and the Stripe webhook need no invalidation: the next request reads fresh data.
+- Client: `RouteFreshnessBoundary` only refreshes on history restoration (back/forward, bfcache) and after the `/profile` pending-registration cleanup. Do not add `router.refresh()` after Server Actions; keep it only after `fetch()` to route handlers.
+- Better Auth `cookieCache` is disabled so role, ban and profile changes apply on the next request.
 
 ### Payments
 
@@ -95,5 +101,5 @@ Paid registrations: create pending -> redirect to Stripe Checkout -> webhook con
 ## Gotchas
 
 - `ADMIN_EMAILS` seeds admin users at build time (`prisma/seed-admin.ts`). `SUPER_ADMIN_EMAILS` seeds super admin users the same way. Both are seed-time only — the `SUPER_ADMIN` role is stored in the database, not checked at runtime via env var.
-- `pnpm build` and `pnpm db:deploy` both touch the target database and run seed logic. Double-check which `.env.local` DB you're pointing at before running.
+- `pnpm db:deploy` runs seed logic. `pnpm build` applies migrations on Vercel Preview/Production and reads the database to prerender `app/sitemap.ts`. Double-check which `.env.local` DB you're pointing at before running.
 - Do NOT run `prisma migrate dev` against remote environments. Use `pnpm migrate` locally, commit the migration, then `pnpm db:deploy` for deploy.

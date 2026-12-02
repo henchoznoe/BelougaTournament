@@ -14,10 +14,6 @@ import auth from '@/lib/core/auth'
 import { logger } from '@/lib/core/logger'
 import prisma from '@/lib/core/prisma'
 import {
-  expireRequestTags,
-  invalidateTournamentParticipation,
-} from '@/lib/utils/cache-invalidation'
-import {
   isAllowedImageMimeType,
   verifyImageMagicBytes,
 } from '@/lib/utils/image-magic'
@@ -144,12 +140,6 @@ export const POST = async (request: Request) => {
       data: { logoUrl: blob.url },
     })
 
-    await invalidateTournamentParticipation(
-      team.tournament.id,
-      session.user.id,
-      expireRequestTags,
-    )
-
     return NextResponse.json({ url: blob.url })
   } catch (error) {
     logger.error({ error }, 'Error uploading team logo')
@@ -240,12 +230,6 @@ export const DELETE = async (request: Request) => {
       where: { id: teamId },
       data: { logoUrl: null },
     })
-
-    await invalidateTournamentParticipation(
-      team.tournament.id,
-      session.user.id,
-      expireRequestTags,
-    )
 
     return NextResponse.json({ success: true })
   } catch (error) {

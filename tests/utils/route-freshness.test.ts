@@ -42,23 +42,20 @@ const setup = () => {
 }
 
 describe('navigation freshness', () => {
-  it('does not duplicate the initial document request or refresh itself in a loop', async () => {
+  it('never refreshes forward navigations, which already fetch fresh data', async () => {
     const test = setup()
     await test.controller.navigate('/tournaments/cup', '')
+    await test.controller.navigate('/players', '')
+    await test.controller.navigate('/admin/users', 'page=2')
     test.flush()
     expect(test.refresh).not.toHaveBeenCalled()
-    await test.controller.navigate('/players', '')
-    test.flush()
-    expect(test.refresh).toHaveBeenCalledTimes(1)
-    await test.controller.navigate('/players', '')
-    test.flush()
-    expect(test.refresh).toHaveBeenCalledTimes(1)
   })
 
-  it('coalesces navigation and history restore into a single RSC refresh', async () => {
+  it('coalesces repeated history restores into a single RSC refresh', async () => {
     const test = setup()
     await test.controller.navigate('/', '')
     await test.controller.navigate('/admin/tournaments/cup', 'tab=teams')
+    test.controller.restore()
     test.controller.restore()
     test.controller.restore()
     test.flush()
@@ -73,7 +70,15 @@ describe('navigation freshness', () => {
     expect(test.refresh).toHaveBeenCalledTimes(1)
   })
 
-  it('cleans expired profile registrations in an action and refreshes only when needed initially', async () => {
+  it('does not refresh the profile when the cleanup changed nothing', async () => {
+    const test = setup()
+    await test.controller.navigate('/profile', '')
+    test.flush()
+    expect(test.cleanupProfile).toHaveBeenCalledTimes(1)
+    expect(test.refresh).not.toHaveBeenCalled()
+  })
+
+  it('refreshes the profile after the cleanup expired a registration', async () => {
     const test = setup()
     test.cleanupProfile.mockResolvedValue(true)
     await test.controller.navigate('/profile', '')

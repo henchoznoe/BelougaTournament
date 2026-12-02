@@ -18,7 +18,6 @@ import {
   RotateCcw,
   Trash2,
 } from 'lucide-react'
-import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
 import {
@@ -117,7 +116,6 @@ interface TournamentActionsDropdownProps {
 export const TournamentActionsDropdown = ({
   tournament,
 }: TournamentActionsDropdownProps) => {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [statusDialogOpen, setStatusDialogOpen] = useState(false)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
@@ -137,7 +135,6 @@ export const TournamentActionsDropdown = ({
       if (result.success) {
         toast.success(result.message)
         // Refresh current page to re-fetch the Server Component with updated data
-        router.refresh()
       } else {
         toast.error(result.message ?? 'Une erreur est survenue.')
       }
@@ -152,7 +149,6 @@ export const TournamentActionsDropdown = ({
       if (result.success) {
         toast.success(result.message)
         // Refresh current page to re-fetch the Server Component with updated data
-        router.refresh()
       } else {
         toast.error(result.message ?? 'Une erreur est survenue.')
       }

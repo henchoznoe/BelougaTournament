@@ -30,12 +30,9 @@ vi.mock('@/lib/core/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }))
 
-const mockRevalidateTag = vi.fn()
+const mockRefresh = vi.fn()
 vi.mock('next/cache', () => ({
-  revalidateTag: (...args: unknown[]) => mockRevalidateTag(...args),
-  updateTag: (...args: unknown[]) => mockRevalidateTag(...args),
-  cacheLife: vi.fn(),
-  cacheTag: vi.fn(),
+  refresh: (...args: unknown[]) => mockRefresh(...args),
 }))
 
 const mockSponsorCreate = vi.fn()
@@ -141,11 +138,10 @@ describe('createSponsor', () => {
     expect(createArg.data.url).toBeNull()
   })
 
-  it('calls updateTag with the sponsors tag', async () => {
+  it('refreshes the caller route after the mutation', async () => {
     await createSponsor(VALID_SPONSOR_INPUT)
 
-    expect(mockRevalidateTag).toHaveBeenCalledWith('sponsors')
-    expect(mockRevalidateTag).toHaveBeenCalledWith('dashboard-stats')
+    expect(mockRefresh).toHaveBeenCalledOnce()
   })
 
   it('returns validation error when name is empty', async () => {
@@ -290,11 +286,10 @@ describe('deleteSponsor', () => {
     })
   })
 
-  it('calls updateTag with the sponsors tag', async () => {
+  it('refreshes the caller route after the mutation', async () => {
     await deleteSponsor({ id: VALID_UUID })
 
-    expect(mockRevalidateTag).toHaveBeenCalledWith('sponsors')
-    expect(mockRevalidateTag).toHaveBeenCalledWith('dashboard-stats')
+    expect(mockRefresh).toHaveBeenCalledOnce()
   })
 
   it('returns validation error for invalid UUID', async () => {
@@ -394,11 +389,10 @@ describe('toggleSponsorStatus', () => {
     expect(mockSponsorUpdate).not.toHaveBeenCalled()
   })
 
-  it('calls updateTag with the sponsors tag', async () => {
+  it('refreshes the caller route after the mutation', async () => {
     await toggleSponsorStatus({ id: VALID_UUID })
 
-    expect(mockRevalidateTag).toHaveBeenCalledWith('sponsors')
-    expect(mockRevalidateTag).toHaveBeenCalledWith('dashboard-stats')
+    expect(mockRefresh).toHaveBeenCalledOnce()
   })
 
   it('returns validation error for invalid UUID', async () => {

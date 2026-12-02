@@ -5,7 +5,6 @@
  *   Prefer importing from the specific sub-file when authoring new code:
  *     - constants/admin.ts   — admin UI, pagination, upload limits
  *     - constants/auth.ts    — session, rate limits, search
- *     - constants/cache.ts   — cache tag names
  *     - constants/site.ts    — branding, legal, third-party URLs
  *     - constants/timing.ts  — durations, delays
  *     - constants/validation.ts — Zod limits, monetary bounds

@@ -50,7 +50,6 @@ interface SponsorStatusBadgeProps {
 }
 
 export const SponsorStatusBadge = ({ sponsor }: SponsorStatusBadgeProps) => {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
 
   const handleToggle = () => {
@@ -58,7 +57,6 @@ export const SponsorStatusBadge = ({ sponsor }: SponsorStatusBadgeProps) => {
       const result = await toggleSponsorStatus({ id: sponsor.id })
       if (result.success) {
         toast.success(result.message)
-        router.refresh()
       } else {
         toast.error(result.message ?? 'Une erreur est survenue.')
       }

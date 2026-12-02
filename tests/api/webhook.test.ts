@@ -15,11 +15,6 @@ import {
 
 vi.mock('server-only', () => ({}))
 
-const mockRevalidateTag = vi.fn()
-vi.mock('next/cache', () => ({
-  revalidateTag: (...args: unknown[]) => mockRevalidateTag(...args),
-}))
-
 const mockLoggerInfo = vi.fn()
 const mockLoggerWarn = vi.fn()
 const mockLoggerError = vi.fn()
@@ -145,7 +140,6 @@ describe('POST /api/webhook', () => {
         tournamentRegistration: { update: mockRegistrationUpdate },
       }),
     )
-    mockRevalidateTag.mockReturnValue(undefined)
   })
 
   it('confirms a pending registration on checkout completion', async () => {
@@ -1409,32 +1403,6 @@ describe('POST /api/webhook', () => {
     expect(mockWebhookDelete).toHaveBeenCalledWith({
       where: { stripeEventId: 'evt_charge_update_failure' },
     })
-  })
-
-  it('returns 200 even when cache revalidation fails after successful processing', async () => {
-    mockRevalidateTag.mockImplementation(() => {
-      throw new Error('cache failure')
-    })
-    mockConstructEvent.mockReturnValue({
-      id: 'evt_cache_failure',
-      type: 'payment_intent.payment_failed',
-      livemode: false,
-      data: {
-        object: {
-          id: 'pi_no_meta',
-          metadata: {},
-        },
-      },
-    })
-
-    const response = await POST(makeWebhookRequest())
-
-    expect(response.status).toBe(200)
-    expect(mockLoggerError).toHaveBeenCalledWith(
-      { error: expect.any(Error), tag: expect.any(String) },
-      'Cache expiration failed after committed mutation',
-    )
-    expect(mockWebhookDelete).not.toHaveBeenCalled()
   })
 
   it('accepts unhandled Stripe event types without processing mutations', async () => {

@@ -30,12 +30,9 @@ vi.mock('@/lib/core/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }))
 
-const mockRevalidateTag = vi.fn()
+const mockRefresh = vi.fn()
 vi.mock('next/cache', () => ({
-  revalidateTag: (...args: unknown[]) => mockRevalidateTag(...args),
-  updateTag: (...args: unknown[]) => mockRevalidateTag(...args),
-  cacheLife: vi.fn(),
-  cacheTag: vi.fn(),
+  refresh: (...args: unknown[]) => mockRefresh(...args),
 }))
 
 const mockGlobalSettingsUpsert = vi.fn()
@@ -142,10 +139,10 @@ describe('updateSettings', () => {
     expect(upsertArg.update.twitchUsername).toBe('belougagg')
   })
 
-  it('calls updateTag with the settings tag', async () => {
+  it('refreshes the caller route after saving', async () => {
     await updateSettings(VALID_SETTINGS)
 
-    expect(mockRevalidateTag).toHaveBeenCalledWith('settings')
+    expect(mockRefresh).toHaveBeenCalledOnce()
   })
 
   it('returns validation error for invalid URL', async () => {

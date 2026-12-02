@@ -24,12 +24,22 @@ vi.mock('@/lib/core/auth', () => ({
   },
 }))
 
+const mockRefresh = vi.fn()
+vi.mock('next/cache', () => ({
+  refresh: (...args: unknown[]) => mockRefresh(...args),
+}))
+
 vi.mock('next/headers', () => ({
   headers: vi.fn().mockResolvedValue(new Headers()),
 }))
 
+const mockLoggerError = vi.fn()
 vi.mock('@/lib/core/logger', () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+  logger: {
+    info: vi.fn(),
+    warn: vi.fn(),
+    error: (...args: unknown[]) => mockLoggerError(...args),
+  },
 }))
 
 const mockCaptureServerException = vi.fn()
@@ -60,6 +70,96 @@ const makeSession = (role: Role = Role.ADMIN, id = 'user-1') => ({
     token: 'tok',
     expiresAt: '2027-01-01',
   },
+})
+
+// ---------------------------------------------------------------------------
+// Post-mutation refresh
+// ---------------------------------------------------------------------------
+
+describe('authenticatedAction — post-mutation refresh', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockRefresh.mockReset()
+    mockGetSession.mockResolvedValue(makeSession(Role.USER))
+  })
+
+  it('refreshes the caller route once after a successful handler', async () => {
+    const handler = vi.fn().mockResolvedValue({ success: true, message: 'ok' })
+    const action = authenticatedAction({ schema, handler })
+
+    expect(await action({ name: 'test' })).toEqual({
+      success: true,
+      message: 'ok',
+    })
+    expect(mockRefresh).toHaveBeenCalledOnce()
+    expect(handler).toHaveBeenCalledBefore(mockRefresh)
+  })
+
+  it('does not refresh when the handler reports a business failure', async () => {
+    const action = authenticatedAction({
+      schema,
+      handler: async () => ({ success: false, message: 'Tournoi complet.' }),
+    })
+
+    await action({ name: 'test' })
+    expect(mockRefresh).not.toHaveBeenCalled()
+  })
+
+  it('does not refresh when authentication, role or validation fails', async () => {
+    const handler = vi.fn().mockResolvedValue({ success: true, message: '' })
+
+    mockGetSession.mockResolvedValueOnce(null)
+    await authenticatedAction({ schema, handler })({ name: 'test' })
+    await authenticatedAction({ schema, role: Role.ADMIN, handler })({
+      name: 'test',
+    })
+    await authenticatedAction({ schema, handler })({ name: '' })
+
+    expect(handler).not.toHaveBeenCalled()
+    expect(mockRefresh).not.toHaveBeenCalled()
+  })
+
+  it('does not refresh when the handler throws', async () => {
+    const action = authenticatedAction({
+      schema,
+      handler: async () => {
+        throw new Error('boom')
+      },
+    })
+
+    await action({ name: 'test' })
+    expect(mockRefresh).not.toHaveBeenCalled()
+  })
+
+  it('skips the refresh when the action opts out', async () => {
+    const action = authenticatedAction({
+      schema,
+      refreshOnSuccess: false,
+      handler: async () => ({ success: true, message: '' }),
+    })
+
+    await action({ name: 'test' })
+    expect(mockRefresh).not.toHaveBeenCalled()
+  })
+
+  it('keeps a committed mutation successful when the refresh throws', async () => {
+    mockRefresh.mockImplementation(() => {
+      throw new Error('refresh failed')
+    })
+    const action = authenticatedAction({
+      schema,
+      handler: async () => ({ success: true, message: 'saved' }),
+    })
+
+    expect(await action({ name: 'test' })).toEqual({
+      success: true,
+      message: 'saved',
+    })
+    expect(mockLoggerError).toHaveBeenCalledWith(
+      { error: expect.any(Error) },
+      'Client router refresh failed after mutation',
+    )
+  })
 })
 
 // ---------------------------------------------------------------------------

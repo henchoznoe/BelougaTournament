@@ -7,17 +7,15 @@
  */
 
 import 'server-only'
-import { cacheLife, cacheTag } from 'next/cache'
-import { CACHE_TAGS } from '@/lib/config/constants'
+import { connection } from 'next/server'
+import { cache } from 'react'
 import { logger } from '@/lib/core/logger'
 import prisma from '@/lib/core/prisma'
 import type { Sponsor } from '@/prisma/generated/prisma/client'
 
 /** Fetches only enabled sponsors (for the public landing page). */
-export const getSponsors = async (): Promise<Sponsor[]> => {
-  'use cache'
-  cacheLife('editorial')
-  cacheTag(CACHE_TAGS.SPONSORS)
+export const getSponsors = cache(async (): Promise<Sponsor[]> => {
+  await connection()
 
   try {
     return await prisma.sponsor.findMany({
@@ -28,13 +26,11 @@ export const getSponsors = async (): Promise<Sponsor[]> => {
     logger.error({ error }, 'Error fetching sponsors')
     throw error
   }
-}
+})
 
 /** Fetches all sponsors regardless of enabled status (for admin pages). */
-export const getAllSponsors = async (): Promise<Sponsor[]> => {
-  'use cache'
-  cacheLife('operational')
-  cacheTag(CACHE_TAGS.SPONSORS)
+export const getAllSponsors = cache(async (): Promise<Sponsor[]> => {
+  await connection()
 
   try {
     return await prisma.sponsor.findMany({
@@ -44,18 +40,18 @@ export const getAllSponsors = async (): Promise<Sponsor[]> => {
     logger.error({ error }, 'Error fetching all sponsors')
     throw error
   }
-}
+})
 
 /** Fetches a single sponsor by ID (for admin edit page). */
-export const getSponsorById = async (id: string): Promise<Sponsor | null> => {
-  'use cache'
-  cacheLife('operational')
-  cacheTag(CACHE_TAGS.SPONSORS)
+export const getSponsorById = cache(
+  async (id: string): Promise<Sponsor | null> => {
+    await connection()
 
-  try {
-    return await prisma.sponsor.findUnique({ where: { id } })
-  } catch (error) {
-    logger.error({ error }, 'Error fetching sponsor by ID')
-    throw error
-  }
-}
+    try {
+      return await prisma.sponsor.findUnique({ where: { id } })
+    } catch (error) {
+      logger.error({ error }, 'Error fetching sponsor by ID')
+      throw error
+    }
+  },
+)

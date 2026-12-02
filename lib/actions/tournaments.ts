@@ -9,14 +9,8 @@
 'use server'
 
 import { authenticatedAction } from '@/lib/actions/safe-action'
-import { CACHE_TAGS } from '@/lib/config/constants'
 import prisma from '@/lib/core/prisma'
 import type { ActionState } from '@/lib/types/actions'
-import {
-  expireActionTags,
-  getTournamentParticipantIds,
-  invalidateTournamentCatalog,
-} from '@/lib/utils/cache-invalidation'
 import { toNullable } from '@/lib/utils/formatting'
 import {
   deleteTournamentSchema,
@@ -144,9 +138,6 @@ export const createTournament = authenticatedAction({
         },
       },
     })
-
-    await invalidateTournamentCatalog({ slug })
-    expireActionTags([CACHE_TAGS.DASHBOARD_STATS])
 
     return {
       success: true,
@@ -340,8 +331,6 @@ export const updateTournament = authenticatedAction({
       }),
     ])
 
-    await invalidateTournamentCatalog({ tournamentId: data.id, slug })
-
     return {
       success: true,
       message: 'Le tournoi a été mis à jour.',
@@ -369,19 +358,7 @@ export const deleteTournament = authenticatedAction({
       }
     }
 
-    const affectedUserIds = await getTournamentParticipantIds(data.id)
-    const deletedTournament = await prisma.tournament.delete({
-      where: { id: data.id },
-      select: { slug: true },
-    })
-
-    await invalidateTournamentCatalog({
-      tournamentId: data.id,
-      slug: deletedTournament.slug,
-      userIds: affectedUserIds,
-    })
-    expireActionTags([CACHE_TAGS.DASHBOARD_STATS])
-    expireActionTags([CACHE_TAGS.DASHBOARD_REGISTRATIONS])
+    await prisma.tournament.delete({ where: { id: data.id } })
 
     return {
       success: true,
@@ -416,17 +393,10 @@ export const updateTournamentStatus = authenticatedAction({
       }
     }
 
-    const updatedTournament = await prisma.tournament.update({
+    await prisma.tournament.update({
       where: { id: data.id },
       data: { status: data.status },
-      select: { slug: true },
     })
-
-    await invalidateTournamentCatalog({
-      tournamentId: data.id,
-      slug: updatedTournament.slug,
-    })
-    expireActionTags([CACHE_TAGS.DASHBOARD_STATS])
 
     return {
       success: true,

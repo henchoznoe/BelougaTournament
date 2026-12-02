@@ -10,16 +10,11 @@
 
 import { cancelOrDeleteRegistration } from '@/lib/actions/registration-cancellation'
 import { authenticatedAction } from '@/lib/actions/safe-action'
-import { CACHE_TAGS } from '@/lib/config/constants'
 import { logger } from '@/lib/core/logger'
 import { getPostHogServer } from '@/lib/core/posthog'
 import prisma from '@/lib/core/prisma'
 import type { ActionState } from '@/lib/types/actions'
 import type { TeamMemberWithTeam } from '@/lib/types/team'
-import {
-  expireActionTags,
-  invalidateTournamentParticipation,
-} from '@/lib/utils/cache-invalidation'
 import { refundPaymentViaStripe } from '@/lib/utils/stripe-refund'
 import { handleCaptainSuccession } from '@/lib/utils/team'
 import { isRefundEligible } from '@/lib/utils/tournament-helpers'
@@ -163,13 +158,6 @@ export const unregisterFromTournament = authenticatedAction({
           ? "Votre inscription a été annulée. Vous avez renoncé à vos frais d'inscription au profit de Belouga Tournament."
           : "Votre inscription a été annulée. Cette désinscription n'ouvre pas droit à un remboursement automatique."
 
-    const invalidateCaches = async () => {
-      await invalidateTournamentParticipation(data.tournamentId, userId)
-      expireActionTags([CACHE_TAGS.DASHBOARD_REGISTRATIONS])
-      expireActionTags([CACHE_TAGS.DASHBOARD_STATS])
-      expireActionTags([CACHE_TAGS.DASHBOARD_PAYMENTS])
-    }
-
     const captureUnregistration = async () => {
       const ph = getPostHogServer()
       if (!ph) return
@@ -235,7 +223,6 @@ export const unregisterFromTournament = authenticatedAction({
         })
       }
 
-      await invalidateCaches()
       await captureUnregistration()
       return { success: true, message: successMessage }
     }
@@ -270,7 +257,6 @@ export const unregisterFromTournament = authenticatedAction({
         })
       })
 
-      await invalidateCaches()
       await captureUnregistration()
       return { success: true, message: successMessage }
     }
@@ -301,7 +287,6 @@ export const unregisterFromTournament = authenticatedAction({
       await handleCaptainSuccession(tx, team, userId)
     })
 
-    await invalidateCaches()
     await captureUnregistration()
     return { success: true, message: successMessage }
   },

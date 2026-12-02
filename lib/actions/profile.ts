@@ -9,13 +9,8 @@
 'use server'
 
 import { authenticatedAction } from '@/lib/actions/safe-action'
-import { CACHE_TAGS } from '@/lib/config/constants'
 import prisma from '@/lib/core/prisma'
 import type { ActionState } from '@/lib/types/actions'
-import {
-  expireActionTags,
-  invalidatePlayer,
-} from '@/lib/utils/cache-invalidation'
 import {
   profileSchema,
   profileVisibilitySchema,
@@ -29,9 +24,6 @@ export const updateProfile = authenticatedAction({
       data: { displayName: data.displayName },
     })
 
-    expireActionTags([CACHE_TAGS.USERS])
-    await invalidatePlayer(session.user.id)
-
     return { success: true, message: 'Votre nom a été mis à jour.' }
   },
 })
@@ -43,9 +35,6 @@ export const updateProfileVisibility = authenticatedAction({
       where: { id: session.user.id },
       data: { isPublic: data.isPublic },
     })
-
-    await invalidatePlayer(session.user.id)
-    expireActionTags([CACHE_TAGS.USERS])
 
     return {
       success: true,

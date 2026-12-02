@@ -7,15 +7,14 @@
  */
 
 import type { MetadataRoute } from 'next'
-import { cacheLife, cacheTag } from 'next/cache'
-import { CACHE_TAGS } from '@/lib/config/constants'
+import { cacheLife } from 'next/cache'
 import { env } from '@/lib/core/env'
 import { getTournamentSitemapEntries } from '@/lib/services/sitemap'
 
 const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
+  // Crawler-facing only: the single remaining data cache in the app.
   'use cache'
-  cacheLife('editorial')
-  cacheTag(CACHE_TAGS.TOURNAMENTS_SITEMAP)
+  cacheLife('hours')
 
   const baseUrl = env.NEXT_PUBLIC_APP_URL
 

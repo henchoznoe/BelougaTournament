@@ -1,6 +1,6 @@
 /**
  * File: tests/integration/dashboard-cache-runtime.ts
- * Description: Verifies dashboard rendering and tag expiration against a production server and isolated PostgreSQL.
+ * Description: Verifies that dashboard and public pages read fresh data on every request against a production server and isolated PostgreSQL.
  * Author: Noé Henchoz
  * License: MIT
  * Copyright (c) 2026 Noé Henchoz
@@ -47,6 +47,7 @@ const prefix = `dashboard-${Date.now()}`
 const userIds: string[] = []
 const eventIds: string[] = []
 let tournamentId: string | undefined
+let teamTournamentId: string | undefined
 const report = (message: string) => console.info(`✓ ${message}`)
 
 const createUser = async (role: Role = Role.USER) => {
@@ -89,6 +90,11 @@ const dashboard = async (cookie: string) => {
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '')
     .replace(/<[^>]*>/g, ' ')
     .replace(/\s+/g, ' ')
+}
+const publicPage = async (pathname: string) => {
+  const response = await fetch(new URL(pathname, origin))
+  assert.equal(response.status, 200)
+  return response.text()
 }
 const action = async (name: string, data: unknown, cookie: string) => {
   const id = Object.entries(manifest.node).find(
@@ -216,6 +222,51 @@ try {
   )
   await dashboard(secondCookie)
 
+  // Reproduces the reported bug: a team created by one player (any server
+  // instance) must be visible to everyone on their very next request.
+  const teamTournament = await prisma.tournament.create({
+    data: {
+      title: `${prefix}-team`,
+      slug: `${prefix}-team`,
+      description: 'Team freshness verification',
+      startDate: new Date(Date.now() + 86_400_000),
+      endDate: new Date(Date.now() + 172_800_000),
+      registrationOpen: new Date(Date.now() - 86_400_000),
+      registrationClose: new Date(Date.now() + 43_200_000),
+      games: ['Valorant'],
+      imageUrls: [],
+      format: TournamentFormat.TEAM,
+      teamSize: 2,
+      showRegistrants: true,
+      registrationType: RegistrationType.FREE,
+      status: TournamentStatus.PUBLISHED,
+    },
+  })
+  teamTournamentId = teamTournament.id
+  const teamName = `${prefix}-squad`
+  const tournamentPath = `/tournaments/${teamTournament.slug}`
+  assert.doesNotMatch(await publicPage(tournamentPath), new RegExp(teamName))
+  assert.doesNotMatch(await publicPage(tournamentPath), new RegExp(teamName))
+  const captain = await createUser()
+  await prisma.team.create({
+    data: {
+      name: teamName,
+      tournamentId: teamTournament.id,
+      captainId: captain.id,
+      members: { create: { userId: captain.id } },
+      registrations: {
+        create: {
+          tournamentId: teamTournament.id,
+          userId: captain.id,
+          status: RegistrationStatus.CONFIRMED,
+        },
+      },
+    },
+  })
+  assert.match(await publicPage(tournamentPath), new RegExp(teamName))
+  assert.match(await publicPage('/tournaments'), new RegExp(`${prefix}-team`))
+  report('A team created elsewhere is visible on the next public page load')
+
   const newcomer = await createUser()
   await action(
     'updateUser',
@@ -224,7 +275,7 @@ try {
   )
   assert.match(
     await dashboard(secondCookie),
-    new RegExp(`Utilisateurs ${initialUsers + 3} `),
+    new RegExp(`Utilisateurs ${initialUsers + 4} `),
   )
   report('Account invalidation refreshes warmed counters in a second session')
   await action('promoteToAdmin', { userId: player.id }, cookie)
@@ -311,6 +362,8 @@ try {
   })
   if (tournamentId)
     await prisma.tournament.delete({ where: { id: tournamentId } })
+  if (teamTournamentId)
+    await prisma.tournament.delete({ where: { id: teamTournamentId } })
   await prisma.user.deleteMany({ where: { id: { in: userIds } } })
   await prisma.$disconnect()
 }

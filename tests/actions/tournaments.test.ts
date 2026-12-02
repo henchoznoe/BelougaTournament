@@ -6,7 +6,6 @@
  * Copyright (c) 2026 Noé Henchoz
  */
 
-import { revalidatePath } from 'next/cache'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   DonationType,
@@ -46,12 +45,9 @@ vi.mock('@/lib/core/stripe', () => ({
   getStripe: vi.fn(),
 }))
 
+const mockRefresh = vi.fn()
 vi.mock('next/cache', () => ({
-  revalidateTag: vi.fn(),
-  updateTag: vi.fn(),
-  revalidatePath: vi.fn(),
-  cacheLife: vi.fn(),
-  cacheTag: vi.fn(),
+  refresh: (...args: unknown[]) => mockRefresh(...args),
 }))
 
 const mockTournamentCreate = vi.fn()
@@ -378,7 +374,7 @@ describe('tournament admin actions', () => {
     expect(mockTransaction).toHaveBeenCalledOnce()
   })
 
-  it('refreshes the existing public URL after committing a required field on a published tournament', async () => {
+  it('refreshes the caller route only after committing a required field on a published tournament', async () => {
     mockTournamentFindUnique.mockResolvedValue({
       ...EXISTING_TOURNAMENT,
       status: TournamentStatus.PUBLISHED,
@@ -405,11 +401,8 @@ describe('tournament admin actions', () => {
         data: expect.objectContaining({ fields: { create: fields } }),
       }),
     )
-    expect(mockTransaction).toHaveBeenCalledBefore(vi.mocked(revalidatePath))
-    expect(revalidatePath).toHaveBeenCalledWith(
-      '/tournaments/existing-overwatch-cup',
-    )
-    expect(revalidatePath).not.toHaveBeenCalledWith('/tournaments/valorant-cup')
+    expect(mockTransaction).toHaveBeenCalledBefore(mockRefresh)
+    expect(mockRefresh).toHaveBeenCalledOnce()
   })
 
   it('updates a paid tournament with free donations configured', async () => {
@@ -673,7 +666,7 @@ describe('tournament admin actions', () => {
       success: true,
       message: 'Le tournoi a été supprimé.',
     })
-    expect(revalidatePath).toHaveBeenCalledWith('/tournaments/valorant-cup')
+    expect(mockRefresh).toHaveBeenCalledOnce()
   })
 
   it('rejects moving a tournament back to draft when paid registrations exist', async () => {

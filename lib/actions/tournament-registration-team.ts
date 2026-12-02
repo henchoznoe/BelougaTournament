@@ -17,14 +17,9 @@ import {
   type TeamWithMemberCount,
   upsertRegistrationAttempt,
 } from '@/lib/actions/tournament-registration-helpers'
-import { CACHE_TAGS } from '@/lib/config/constants'
 import { getPostHogServer } from '@/lib/core/posthog'
 import prisma from '@/lib/core/prisma'
 import type { ActionState } from '@/lib/types/actions'
-import {
-  expireActionTags,
-  invalidateTournamentParticipation,
-} from '@/lib/utils/cache-invalidation'
 import { resolveDonationAmount } from '@/lib/utils/donation'
 import { removeUserFromTeam, syncTeamFullState } from '@/lib/utils/team'
 import { validateFieldValues } from '@/lib/utils/tournament-helpers'
@@ -134,8 +129,6 @@ export const createTeamAndRegister = authenticatedAction({
       throw error
     }
 
-    await invalidateTournamentParticipation(data.tournamentId, session.user.id)
-
     if (tournament.registrationType === RegistrationType.PAID) {
       return startPaidRegistrationCheckout({
         registrationId: registration.id,
@@ -145,9 +138,6 @@ export const createTeamAndRegister = authenticatedAction({
         donationAmount: data.donationAmount,
       })
     }
-
-    expireActionTags([CACHE_TAGS.DASHBOARD_REGISTRATIONS])
-    expireActionTags([CACHE_TAGS.DASHBOARD_STATS])
 
     const phCreate = getPostHogServer()
     if (phCreate) {
@@ -256,8 +246,6 @@ export const joinTeamAndRegister = authenticatedAction({
       throw error
     }
 
-    await invalidateTournamentParticipation(data.tournamentId, session.user.id)
-
     if (tournament.registrationType === RegistrationType.PAID) {
       return startPaidRegistrationCheckout({
         registrationId: registration.id,
@@ -267,9 +255,6 @@ export const joinTeamAndRegister = authenticatedAction({
         donationAmount: data.donationAmount,
       })
     }
-
-    expireActionTags([CACHE_TAGS.DASHBOARD_REGISTRATIONS])
-    expireActionTags([CACHE_TAGS.DASHBOARD_STATS])
 
     const phJoin = getPostHogServer()
     if (phJoin) {

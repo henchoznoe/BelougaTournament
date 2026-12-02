@@ -7,8 +7,9 @@
  */
 
 import 'server-only'
-import { cacheLife, cacheTag } from 'next/cache'
-import { CACHE_TAGS, SETTINGS_SINGLETON_ID } from '@/lib/config/constants'
+import { connection } from 'next/server'
+import { cache } from 'react'
+import { SETTINGS_SINGLETON_ID } from '@/lib/config/constants'
 import { logger } from '@/lib/core/logger'
 import prisma from '@/lib/core/prisma'
 import type { GlobalSettings } from '@/prisma/generated/prisma/client'
@@ -30,10 +31,8 @@ const DEFAULT_SETTINGS: GlobalSettings = {
   feature3Description: null,
 }
 
-export const getGlobalSettings = async (): Promise<GlobalSettings> => {
-  'use cache'
-  cacheLife('editorial')
-  cacheTag(CACHE_TAGS.SETTINGS)
+export const getGlobalSettings = cache(async (): Promise<GlobalSettings> => {
+  await connection()
 
   try {
     const settings = await prisma.globalSettings.findUnique({
@@ -44,4 +43,4 @@ export const getGlobalSettings = async (): Promise<GlobalSettings> => {
     logger.error({ error }, 'Error fetching global settings')
     throw error
   }
-}
+})
