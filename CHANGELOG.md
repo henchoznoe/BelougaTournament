@@ -1,3 +1,11 @@
+## [1.12.10](https://github.com/henchoznoe/BelougaTournament/compare/v1.12.9...v1.12.10) (2026-12-02)
+
+
+### Bug Fixes
+
+* **cache:** read fresh data on every request instead of tag-invalidated caches ([ca160a4](https://github.com/henchoznoe/BelougaTournament/commit/ca160a4c30d63b8a093f280a18fa9a6aba47e6f9))
+* **deps:** upgrade next to 16.4.6 for security advisories ([33c68a1](https://github.com/henchoznoe/BelougaTournament/commit/33c68a1e2635f178a3a791fd0cd8137626cf6655))
+
 ## [1.12.9](https://github.com/henchoznoe/BelougaTournament/compare/v1.12.8...v1.12.9) (2026-11-23)
 
 
