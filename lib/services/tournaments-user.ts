@@ -9,8 +9,8 @@
 import 'server-only'
 // $queryRaw returns `unknown[]`; casts below assert the shape matches our domain types
 // because Prisma cannot infer types from raw SQL at compile time.
-import { cacheLife, cacheTag } from 'next/cache'
-import { CACHE_TAGS_DYNAMIC } from '@/lib/config/constants'
+import { connection } from 'next/server'
+import { cache } from 'react'
 import { logger } from '@/lib/core/logger'
 import prisma from '@/lib/core/prisma'
 import type {
@@ -18,10 +18,6 @@ import type {
   UserRegistrationItem,
   UserTournamentRegistrationState,
 } from '@/lib/types/tournament'
-import {
-  expireRequestTags,
-  invalidateTournamentParticipation,
-} from '@/lib/utils/cache-invalidation'
 import { cleanupExpiredPendingRegistrations } from '@/lib/utils/registration-expiry'
 import {
   PaymentStatus,
@@ -78,22 +74,14 @@ const USER_REGISTRATION_SELECT = {
 } as const
 
 /** Fetches the current registration state for a user on a tournament, if any active record exists.
- *  NOTE: 'use cache' is intentionally absent — this is user-specific data that must never be shared
- *  across users via the shared cache. It is called per-request with the user's session. */
+ *  Called per-request with the user's session from the registration-state route handler. */
 export const getUserTournamentRegistrationState = async (
   userId: string,
   tournamentId: string,
   options?: { throwOnError?: boolean },
 ): Promise<UserTournamentRegistrationState | null> => {
   try {
-    const expired = await cleanupExpiredPendingRegistrations(userId)
-    for (const impact of expired) {
-      await invalidateTournamentParticipation(
-        impact.tournamentId,
-        userId,
-        expireRequestTags,
-      )
-    }
+    await cleanupExpiredPendingRegistrations(userId)
 
     const row = await prisma.tournamentRegistration.findFirst({
       where: {
@@ -120,98 +108,92 @@ export const getUserTournamentRegistrationState = async (
 }
 
 /** Fetches a user's registrations for PUBLISHED tournaments (active inscriptions). */
-export const getUserRegistrations = async (
-  userId: string,
-): Promise<UserRegistrationItem[]> => {
-  'use cache'
-  cacheLife('operational')
-  cacheTag(CACHE_TAGS_DYNAMIC.USER_REGISTRATIONS(userId))
+export const getUserRegistrations = cache(
+  async (userId: string): Promise<UserRegistrationItem[]> => {
+    await connection()
 
-  try {
-    const rows = await prisma.tournamentRegistration.findMany({
-      where: {
-        userId,
-        status: {
-          in: [RegistrationStatus.PENDING, RegistrationStatus.CONFIRMED],
+    try {
+      const rows = await prisma.tournamentRegistration.findMany({
+        where: {
+          userId,
+          status: {
+            in: [RegistrationStatus.PENDING, RegistrationStatus.CONFIRMED],
+          },
+          tournament: { status: TournamentStatus.PUBLISHED },
         },
-        tournament: { status: TournamentStatus.PUBLISHED },
-      },
-      orderBy: { createdAt: 'desc' },
-      select: USER_REGISTRATION_SELECT,
-    })
-    return rows as unknown as UserRegistrationItem[]
-  } catch (error) {
-    logger.error({ error }, 'Error fetching user registrations')
-    throw error
-  }
-}
+        orderBy: { createdAt: 'desc' },
+        select: USER_REGISTRATION_SELECT,
+      })
+      return rows as unknown as UserRegistrationItem[]
+    } catch (error) {
+      logger.error({ error }, 'Error fetching user registrations')
+      throw error
+    }
+  },
+)
 
 /** Fetches a user's registrations for ARCHIVED tournaments (history). */
-export const getUserPastRegistrations = async (
-  userId: string,
-): Promise<UserRegistrationItem[]> => {
-  'use cache'
-  cacheLife('operational')
-  cacheTag(CACHE_TAGS_DYNAMIC.USER_REGISTRATIONS(userId))
+export const getUserPastRegistrations = cache(
+  async (userId: string): Promise<UserRegistrationItem[]> => {
+    await connection()
 
-  try {
-    const rows = await prisma.tournamentRegistration.findMany({
-      where: {
-        userId,
-        OR: [
-          {
-            status: RegistrationStatus.CONFIRMED,
-            tournament: { status: TournamentStatus.ARCHIVED },
-          },
-          {
-            status: RegistrationStatus.CANCELLED,
-            paymentStatus: PaymentStatus.REFUNDED,
-            tournament: { status: TournamentStatus.ARCHIVED },
-          },
-        ],
-      },
-      orderBy: { createdAt: 'desc' },
-      select: USER_REGISTRATION_SELECT,
-    })
-    return rows as unknown as UserRegistrationItem[]
-  } catch (error) {
-    logger.error({ error }, 'Error fetching user past registrations')
-    throw error
-  }
-}
+    try {
+      const rows = await prisma.tournamentRegistration.findMany({
+        where: {
+          userId,
+          OR: [
+            {
+              status: RegistrationStatus.CONFIRMED,
+              tournament: { status: TournamentStatus.ARCHIVED },
+            },
+            {
+              status: RegistrationStatus.CANCELLED,
+              paymentStatus: PaymentStatus.REFUNDED,
+              tournament: { status: TournamentStatus.ARCHIVED },
+            },
+          ],
+        },
+        orderBy: { createdAt: 'desc' },
+        select: USER_REGISTRATION_SELECT,
+      })
+      return rows as unknown as UserRegistrationItem[]
+    } catch (error) {
+      logger.error({ error }, 'Error fetching user past registrations')
+      throw error
+    }
+  },
+)
 
 /** Fetches tournaments where the user has a CONFIRMED registration and the tournament is still PUBLISHED. */
-export const getUserActiveTournaments = async (
-  userId: string,
-): Promise<UserActiveTournament[]> => {
-  'use cache'
-  cacheLife('operational')
-  cacheTag(CACHE_TAGS_DYNAMIC.USER_REGISTRATIONS(userId))
+export const getUserActiveTournaments = cache(
+  async (userId: string): Promise<UserActiveTournament[]> => {
+    await connection()
 
-  try {
-    const rows = await prisma.tournament.findMany({
-      where: {
-        status: TournamentStatus.PUBLISHED,
-        registrations: {
-          some: {
-            userId,
-            status: RegistrationStatus.CONFIRMED,
+    try {
+      const rows = await prisma.tournament.findMany({
+        where: {
+          status: TournamentStatus.PUBLISHED,
+          registrations: {
+            some: {
+              userId,
+              status: RegistrationStatus.CONFIRMED,
+            },
           },
         },
-      },
-      orderBy: { startDate: 'asc' },
-      select: {
-        id: true,
-        title: true,
-        slug: true,
-        games: true,
-        startDate: true,
-        imageUrls: true,
-      },
-    })
-    return rows as UserActiveTournament[]
-  } catch (error) {
-    logger.error({ error }, 'Error fetching user active tournaments')
-    throw error
-  }
-}
+        orderBy: { startDate: 'asc' },
+        select: {
+          id: true,
+          title: true,
+          slug: true,
+          games: true,
+          startDate: true,
+          imageUrls: true,
+        },
+      })
+      return rows as UserActiveTournament[]
+    } catch (error) {
+      logger.error({ error }, 'Error fetching user active tournaments')
+      throw error
+    }
+  },
+)

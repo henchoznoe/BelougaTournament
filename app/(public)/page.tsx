@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   description: METADATA.DESCRIPTION,
 }
 
-/** Renders the cached hero data; auth state is resolved by the client provider. */
+/** Renders the hero with per-request data; auth state is resolved by the client provider. */
 const HeroSectionWrapper = async () => {
   const [globalSettings, heroBadgeData] = await Promise.all([
     getGlobalSettings(),
@@ -45,12 +45,18 @@ const HeroSectionWrapper = async () => {
   )
 }
 
-const LandingPage = async () => {
-  const [globalSettings, sponsors] = await Promise.all([
-    getGlobalSettings(),
-    getSponsors(),
-  ])
+const StreamSectionWrapper = async () => {
+  const globalSettings = await getGlobalSettings()
+  return <StreamSection channel={globalSettings.twitchUsername ?? undefined} />
+}
 
+const SponsorsSectionWrapper = async () => {
+  const sponsors = await getSponsors()
+  return <SponsorsSection sponsors={sponsors} />
+}
+
+/** Static shell is prerendered; every data section streams fresh per request. */
+const LandingPage = () => {
   return (
     <div className="flex flex-col overflow-x-hidden gap-12">
       <Suspense
@@ -63,11 +69,19 @@ const LandingPage = async () => {
       <Suspense fallback={<TournamentsSkeleton />}>
         <TournamentsSection />
       </Suspense>
-      <StatsSection />
-      <FeaturesSection />
+      <Suspense fallback={<Skeleton className="h-40 w-full rounded-2xl" />}>
+        <StatsSection />
+      </Suspense>
+      <Suspense fallback={<Skeleton className="h-96 w-full rounded-2xl" />}>
+        <FeaturesSection />
+      </Suspense>
       <HowItWorksSection />
-      <StreamSection channel={globalSettings.twitchUsername ?? undefined} />
-      <SponsorsSection sponsors={sponsors} />
+      <Suspense fallback={<Skeleton className="h-96 w-full rounded-2xl" />}>
+        <StreamSectionWrapper />
+      </Suspense>
+      <Suspense fallback={null}>
+        <SponsorsSectionWrapper />
+      </Suspense>
       <FinalCtaSection />
     </div>
   )

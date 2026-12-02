@@ -19,7 +19,6 @@ import {
   Swords,
   X,
 } from 'lucide-react'
-import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
 import { RegistrationEditDialog } from '@/components/public/profile/registration-edit-dialog'
@@ -63,7 +62,6 @@ export const ProfileRegistrations = ({
   const [unregisterTarget, setUnregisterTarget] =
     useState<UserRegistrationItem | null>(null)
   const [isPending, startTransition] = useTransition()
-  const router = useRouter()
 
   const handleUnregister = (waiveRefund: boolean) => {
     if (!unregisterTarget) return
@@ -76,7 +74,6 @@ export const ProfileRegistrations = ({
 
       if (result.success) {
         toast.success(result.message)
-        router.refresh()
         setUnregisterTarget(null)
       } else {
         toast.error(result.message)

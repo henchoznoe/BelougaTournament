@@ -10,7 +10,6 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { TournamentDetail } from '@/components/public/tournaments/tournament-detail'
 import { getGlobalSettings } from '@/lib/services/settings'
-import { getTournamentSitemapEntries } from '@/lib/services/sitemap'
 import {
   getAvailableTeams,
   getPublicTournamentBySlug,
@@ -21,13 +20,6 @@ import { TournamentFormat } from '@/prisma/generated/prisma/enums'
 
 interface TournamentPageProps {
   params: Promise<{ slug: string }>
-}
-
-export const generateStaticParams = async (): Promise<{ slug: string }[]> => {
-  const tournaments = await getTournamentSitemapEntries()
-  return tournaments.length > 0
-    ? tournaments.map(({ slug }) => ({ slug }))
-    : [{ slug: '__no-tournaments__' }]
 }
 
 export const generateMetadata = async ({

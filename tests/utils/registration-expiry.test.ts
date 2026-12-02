@@ -21,11 +21,6 @@ const NOW = new Date('2026-04-23T12:00:00.000Z')
 const EXPIRED_AT = new Date('2026-04-23T11:00:00.000Z')
 const FUTURE_EXPIRES_AT = new Date('2026-04-23T13:00:00.000Z')
 
-const mockUpdateTag = vi.fn()
-vi.mock('next/cache', () => ({
-  updateTag: (...args: unknown[]) => mockUpdateTag(...args),
-}))
-
 const mockRemoveUserFromTeam = vi.fn()
 vi.mock('@/lib/utils/team', () => ({
   removeUserFromTeam: (...args: unknown[]) => mockRemoveUserFromTeam(...args),
@@ -75,7 +70,6 @@ describe('cleanupExpiredPendingRegistrations', () => {
 
     expect(result).toEqual([])
     expect(mockTransaction).not.toHaveBeenCalled()
-    expect(mockUpdateTag).not.toHaveBeenCalled()
   })
 
   it('returns only committed expiration impacts without calling Next cache APIs', async () => {
@@ -131,7 +125,6 @@ describe('cleanupExpiredPendingRegistrations', () => {
         expiresAt: NOW,
       },
     })
-    expect(mockUpdateTag).not.toHaveBeenCalled()
   })
 
   it('should skip database mutations when the registration is no longer stale after recheck', async () => {

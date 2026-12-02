@@ -10,15 +10,10 @@
 
 import { cancelOrDeleteRegistration } from '@/lib/actions/registration-cancellation'
 import { authenticatedAction } from '@/lib/actions/safe-action'
-import { CACHE_TAGS } from '@/lib/config/constants'
 import { logger } from '@/lib/core/logger'
 import prisma from '@/lib/core/prisma'
 import type { ActionState } from '@/lib/types/actions'
 import type { TeamMemberWithTeam } from '@/lib/types/team'
-import {
-  expireActionTags,
-  invalidateTournamentParticipation,
-} from '@/lib/utils/cache-invalidation'
 import { refundPaymentViaStripe } from '@/lib/utils/stripe-refund'
 import { handleCaptainSuccession } from '@/lib/utils/team'
 import { validateFieldValues } from '@/lib/utils/tournament-helpers'
@@ -94,14 +89,6 @@ export const adminDeleteRegistration = authenticatedAction({
         })
       })
 
-      await invalidateTournamentParticipation(
-        registration.tournament.id,
-        registration.userId,
-      )
-      expireActionTags([CACHE_TAGS.DASHBOARD_REGISTRATIONS])
-      expireActionTags([CACHE_TAGS.DASHBOARD_STATS])
-      expireActionTags([CACHE_TAGS.DASHBOARD_PAYMENTS])
-
       return {
         success: true,
         message: `L'inscription de ${registration.user.name} a été supprimée.`,
@@ -137,14 +124,6 @@ export const adminDeleteRegistration = authenticatedAction({
         })
       })
 
-      await invalidateTournamentParticipation(
-        registration.tournament.id,
-        registration.userId,
-      )
-      expireActionTags([CACHE_TAGS.DASHBOARD_REGISTRATIONS])
-      expireActionTags([CACHE_TAGS.DASHBOARD_STATS])
-      expireActionTags([CACHE_TAGS.DASHBOARD_PAYMENTS])
-
       return {
         success: true,
         message: `L'inscription de ${registration.user.name} a été supprimée.`,
@@ -172,14 +151,6 @@ export const adminDeleteRegistration = authenticatedAction({
       // c. Handle captain succession / team cleanup
       await handleCaptainSuccession(tx, team, registration.userId)
     })
-
-    await invalidateTournamentParticipation(
-      registration.tournament.id,
-      registration.userId,
-    )
-    expireActionTags([CACHE_TAGS.DASHBOARD_REGISTRATIONS])
-    expireActionTags([CACHE_TAGS.DASHBOARD_STATS])
-    expireActionTags([CACHE_TAGS.DASHBOARD_PAYMENTS])
 
     return {
       success: true,
@@ -240,11 +211,6 @@ export const adminUpdateRegistrationFields = authenticatedAction({
       where: { id: registration.id },
       data: { fieldValues: data.fieldValues },
     })
-
-    await invalidateTournamentParticipation(
-      registration.tournament.id,
-      registration.userId,
-    )
 
     return {
       success: true,
@@ -393,14 +359,6 @@ export const adminRefundRegistration = authenticatedAction({
         })
       }
     }
-
-    await invalidateTournamentParticipation(
-      registration.tournament.id,
-      registration.userId,
-    )
-    expireActionTags([CACHE_TAGS.DASHBOARD_REGISTRATIONS])
-    expireActionTags([CACHE_TAGS.DASHBOARD_STATS])
-    expireActionTags([CACHE_TAGS.DASHBOARD_PAYMENTS])
 
     return {
       success: true,

@@ -9,10 +9,9 @@
 'use server'
 
 import { authenticatedAction } from '@/lib/actions/safe-action'
-import { CACHE_TAGS, SETTINGS_SINGLETON_ID } from '@/lib/config/constants'
+import { SETTINGS_SINGLETON_ID } from '@/lib/config/constants'
 import prisma from '@/lib/core/prisma'
 import type { ActionState } from '@/lib/types/actions'
-import { expireActionTags } from '@/lib/utils/cache-invalidation'
 import { toNullable } from '@/lib/utils/formatting'
 import { settingsSchema } from '@/lib/validations/settings'
 import { Role } from '@/prisma/generated/prisma/enums'
@@ -42,8 +41,6 @@ export const updateSettings = authenticatedAction({
       update: payload,
       create: { id: SETTINGS_SINGLETON_ID, ...payload },
     })
-
-    expireActionTags([CACHE_TAGS.SETTINGS])
 
     return { success: true, message: 'Les paramètres ont été mis à jour.' }
   },

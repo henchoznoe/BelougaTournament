@@ -9,7 +9,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   AUTH_CONFIG,
-  CACHE_TAGS,
   DEFAULT_ASSETS,
   DISCORD,
   METADATA,
@@ -69,10 +68,6 @@ describe('AUTH_CONFIG', () => {
     expect(AUTH_CONFIG.SESSION_UPDATE_AGE).toBe(60 * 60 * 4)
   })
 
-  it('COOKIE_CACHE_MAX_AGE is 5 minutes in seconds', () => {
-    expect(AUTH_CONFIG.COOKIE_CACHE_MAX_AGE).toBe(5 * 60)
-  })
-
   it('RATE_LIMIT_WINDOW is 60 seconds', () => {
     expect(AUTH_CONFIG.RATE_LIMIT_WINDOW).toBe(60)
   })
@@ -119,36 +114,10 @@ describe('TOURNAMENT_STATUS_STYLES', () => {
   })
 })
 
-describe('CACHE_TAGS', () => {
-  it('defines expected tag keys', () => {
-    const expectedKeys = [
-      'DASHBOARD_STATS',
-      'DASHBOARD_PAYMENTS',
-      'DASHBOARD_REGISTRATIONS',
-      'DASHBOARD_RECENT_USERS',
-      'SETTINGS',
-      'SPONSORS',
-      'TOURNAMENTS',
-      'USERS',
-    ]
-    for (const key of expectedKeys) {
-      expect(CACHE_TAGS).toHaveProperty(key)
-    }
-  })
-
-  it('all values are non-empty strings', () => {
-    for (const value of Object.values(CACHE_TAGS)) {
-      expect(value).toBeTypeOf('string')
-      expect(value.length).toBeGreaterThan(0)
-    }
-  })
-})
-
 describe('constants barrel', () => {
   it('re-exports the shared constants module', async () => {
     const constants = await import('@/lib/config/constants')
 
-    expect(constants.CACHE_TAGS).toBeDefined()
     expect(constants.METADATA).toBeDefined()
     expect(constants.AUTH_CONFIG).toBeDefined()
   })

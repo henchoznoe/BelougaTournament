@@ -9,7 +9,6 @@
 'use client'
 
 import { Ban, Loader2, Unlock } from 'lucide-react'
-import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -81,7 +80,6 @@ interface BanDialogProps {
 }
 
 export const BanDialog = ({ user, open, onOpenChange }: BanDialogProps) => {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   // undefined = nothing selected yet; null = permanent; string = "YYYY-MM-DDTHH:mm"
   const [bannedUntil, setBannedUntil] = useState<string | null | undefined>(
@@ -102,7 +100,6 @@ export const BanDialog = ({ user, open, onOpenChange }: BanDialogProps) => {
       if (result.success) {
         toast.success(result.message)
         onOpenChange(false)
-        router.refresh()
       } else {
         toast.error(result.message ?? 'Une erreur est survenue.')
       }
@@ -115,7 +112,6 @@ export const BanDialog = ({ user, open, onOpenChange }: BanDialogProps) => {
       if (result.success) {
         toast.success(result.message)
         onOpenChange(false)
-        router.refresh()
       } else {
         toast.error(result.message ?? 'Une erreur est survenue.')
       }

@@ -14,7 +14,9 @@ import {
 } from '@/prisma/generated/prisma/enums'
 
 vi.mock('server-only', () => ({}))
-vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }))
+vi.mock('next/server', () => ({
+  connection: vi.fn().mockResolvedValue(undefined),
+}))
 
 const mockLoggerError = vi.fn()
 vi.mock('@/lib/core/logger', () => ({

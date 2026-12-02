@@ -10,18 +10,10 @@
 
 import { cancelOrDeleteRegistration } from '@/lib/actions/registration-cancellation'
 import { authenticatedAction } from '@/lib/actions/safe-action'
-import { CACHE_TAGS } from '@/lib/config/constants'
 import { logger } from '@/lib/core/logger'
 import prisma from '@/lib/core/prisma'
 import type { ActionState } from '@/lib/types/actions'
 import type { TeamMemberWithTeam } from '@/lib/types/team'
-import {
-  expireActionTags,
-  getTournamentParticipantIds,
-  getUserTournamentIds,
-  invalidatePlayer,
-  invalidateTournamentParticipation,
-} from '@/lib/utils/cache-invalidation'
 import { hasAdminAccess, isSuperAdmin } from '@/lib/utils/role'
 import { refundPaymentViaStripe } from '@/lib/utils/stripe-refund'
 import { handleCaptainSuccession } from '@/lib/utils/team'
@@ -83,12 +75,6 @@ export const promoteToAdmin = authenticatedAction({
       prisma.session.deleteMany({ where: { userId: data.userId } }),
     ])
 
-    expireActionTags([CACHE_TAGS.USERS])
-    expireActionTags([CACHE_TAGS.DASHBOARD_STATS])
-    expireActionTags([CACHE_TAGS.DASHBOARD_RECENT_USERS])
-
-    await invalidatePlayer(data.userId)
-
     return { success: true, message: `${user.name} a été promu admin.` }
   },
 })
@@ -130,12 +116,6 @@ export const demoteAdmin = authenticatedAction({
       prisma.session.deleteMany({ where: { userId: data.userId } }),
     ])
 
-    expireActionTags([CACHE_TAGS.USERS])
-    expireActionTags([CACHE_TAGS.DASHBOARD_STATS])
-    expireActionTags([CACHE_TAGS.DASHBOARD_RECENT_USERS])
-
-    await invalidatePlayer(data.userId)
-
     return { success: true, message: `${user.name} a été rétrogradé.` }
   },
 })
@@ -158,11 +138,6 @@ export const updateUser = authenticatedAction({
       where: { id: data.userId },
       data: { displayName: data.displayName },
     })
-
-    expireActionTags([CACHE_TAGS.USERS])
-    expireActionTags([CACHE_TAGS.DASHBOARD_RECENT_USERS])
-
-    await invalidatePlayer(data.userId)
 
     return { success: true, message: `${user.name} a été mis à jour.` }
   },
@@ -201,23 +176,7 @@ export const deleteUser = authenticatedAction({
       return { success: false, message: 'Vous ne pouvez pas vous supprimer.' }
     }
 
-    const tournamentIds = await getUserTournamentIds(data.userId)
-    const affectedUsers = await Promise.all(
-      tournamentIds.map(getTournamentParticipantIds),
-    )
     await prisma.user.delete({ where: { id: data.userId } })
-    await invalidatePlayer(data.userId)
-    for (const [index, tournamentId] of tournamentIds.entries()) {
-      await invalidateTournamentParticipation(tournamentId, [
-        data.userId,
-        ...affectedUsers[index],
-      ])
-    }
-
-    expireActionTags([CACHE_TAGS.USERS])
-    expireActionTags([CACHE_TAGS.DASHBOARD_STATS])
-    expireActionTags([CACHE_TAGS.DASHBOARD_RECENT_USERS])
-    expireActionTags([CACHE_TAGS.DASHBOARD_REGISTRATIONS])
 
     return {
       success: true,
@@ -453,18 +412,6 @@ export const banUser = authenticatedAction({
       }
     }
 
-    expireActionTags([CACHE_TAGS.USERS])
-    expireActionTags([CACHE_TAGS.DASHBOARD_STATS])
-    expireActionTags([CACHE_TAGS.DASHBOARD_RECENT_USERS])
-    await invalidatePlayer(data.userId)
-    for (const registration of registrations) {
-      await invalidateTournamentParticipation(
-        registration.tournament.id,
-        data.userId,
-      )
-    }
-    expireActionTags([CACHE_TAGS.DASHBOARD_REGISTRATIONS])
-
     const isBanPermanent = !data.bannedUntil
     return {
       success: true,
@@ -497,11 +444,6 @@ export const unbanUser = authenticatedAction({
       where: { id: data.userId },
       data: { bannedAt: null, bannedUntil: null, banReason: null },
     })
-
-    expireActionTags([CACHE_TAGS.USERS])
-    expireActionTags([CACHE_TAGS.DASHBOARD_RECENT_USERS])
-
-    await invalidatePlayer(data.userId)
 
     return {
       success: true,

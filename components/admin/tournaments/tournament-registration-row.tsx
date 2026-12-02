@@ -23,7 +23,6 @@ import {
   UserRound,
 } from 'lucide-react'
 import Image from 'next/image'
-import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
 import {
@@ -113,7 +112,6 @@ const RowActions = ({
   teams,
   fields,
 }: RowActionsProps) => {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [editFieldsOpen, setEditFieldsOpen] = useState(false)
   const [changeTeamOpen, setChangeTeamOpen] = useState(false)
@@ -131,7 +129,6 @@ const RowActions = ({
       const result = await adminDeleteTeamLogo({ teamId })
       if (result.success) {
         toast.success(result.message)
-        router.refresh()
       } else {
         toast.error(result.message ?? 'Une erreur est survenue.')
       }

@@ -9,7 +9,6 @@
 'use client'
 
 import { Eye, EyeOff, Loader2, MoreHorizontal, Power } from 'lucide-react'
-import { useRouter } from 'next/navigation'
 import { useTransition } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -32,7 +31,6 @@ interface SponsorActionsDropdownProps {
 export const SponsorActionsDropdown = ({
   sponsor,
 }: SponsorActionsDropdownProps) => {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
 
   const handleToggle = () => {
@@ -40,7 +38,6 @@ export const SponsorActionsDropdown = ({
       const result = await toggleSponsorStatus({ id: sponsor.id })
       if (result.success) {
         toast.success(result.message)
-        router.refresh()
       } else {
         toast.error(result.message ?? 'Une erreur est survenue.')
       }

@@ -46,11 +46,9 @@ vi.mock('@/lib/core/stripe', () => ({
   }),
 }))
 
+const mockRefresh = vi.fn()
 vi.mock('next/cache', () => ({
-  revalidateTag: vi.fn(),
-  updateTag: vi.fn(),
-  cacheLife: vi.fn(),
-  cacheTag: vi.fn(),
+  refresh: (...args: unknown[]) => mockRefresh(...args),
 }))
 
 const mockRegistrationFindUnique = vi.fn()

@@ -62,7 +62,6 @@ interface UserRoleBadgeProps {
 }
 
 export const UserRoleBadge = ({ user, isSuperAdmin }: UserRoleBadgeProps) => {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [confirmOpen, setConfirmOpen] = useState(false)
 
@@ -77,7 +76,6 @@ export const UserRoleBadge = ({ user, isSuperAdmin }: UserRoleBadgeProps) => {
         : await promoteToAdmin({ userId: user.id })
       if (result.success) {
         toast.success(result.message)
-        router.refresh()
       } else {
         toast.error(result.message ?? 'Une erreur est survenue.')
       }
@@ -176,7 +174,6 @@ export const UserDetailActions = ({
       if (result.success) {
         toast.success(result.message)
         setEditOpen(false)
-        router.refresh()
       } else {
         toast.error(result.message ?? 'Une erreur est survenue.')
       }

@@ -40,13 +40,11 @@ const SECURITY_HEADERS = [
 ]
 
 const nextConfig: NextConfig = {
+  // Prerenders the data-free shell only. Server data is never cached ('use cache'
+  // is reserved for app/sitemap.ts): every request reads the database.
   cacheComponents: true,
-  cacheLife: {
-    operational: { stale: 0, revalidate: 30, expire: 300 },
-    catalog: { stale: 30, revalidate: 60, expire: 300 },
-    activity: { stale: 0, revalidate: 15, expire: 60 },
-    editorial: { stale: 300, revalidate: 3600, expire: 86400 },
-  },
+  // Dynamic data is never reused from the client router cache on navigation:
+  // keep the default dynamic stale time of 0 (do not set experimental.staleTimes).
   // Preserve the existing prefetch behavior while upgrading to Next.js 16.4.
   partialPrefetching: false,
   // isomorphic-dompurify loads jsdom on the server. Keeping the package external

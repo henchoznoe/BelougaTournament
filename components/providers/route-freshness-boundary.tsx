@@ -1,6 +1,6 @@
 /**
  * File: components/providers/route-freshness-boundary.tsx
- * Description: Rechecks mutable routes on client navigation and history restoration.
+ * Description: Rechecks mutable routes on history restoration and after profile cleanup.
  * Author: Noé Henchoz
  * License: MIT
  * Copyright (c) 2026 Noé Henchoz

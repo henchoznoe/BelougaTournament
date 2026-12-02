@@ -19,15 +19,10 @@ import {
   type TournamentWithFields,
   upsertRegistrationAttempt,
 } from '@/lib/actions/tournament-registration-helpers'
-import { CACHE_TAGS } from '@/lib/config/constants'
 import { getPostHogServer } from '@/lib/core/posthog'
 import prisma from '@/lib/core/prisma'
 import { getStripe } from '@/lib/core/stripe'
 import type { ActionState } from '@/lib/types/actions'
-import {
-  expireActionTags,
-  invalidateTournamentParticipation,
-} from '@/lib/utils/cache-invalidation'
 import { resolveDonationAmount } from '@/lib/utils/donation'
 import { cleanupExpiredPendingRegistrations } from '@/lib/utils/registration-expiry'
 import { removeUserFromTeam } from '@/lib/utils/team'
@@ -110,9 +105,6 @@ export const updateRegistrationFields = authenticatedAction({
       data: { fieldValues: data.fieldValues },
     })
 
-    await invalidateTournamentParticipation(data.tournamentId, session.user.id)
-    expireActionTags([CACHE_TAGS.DASHBOARD_REGISTRATIONS])
-
     return { success: true, message: 'Votre inscription a été mise à jour.' }
   },
 })
@@ -194,8 +186,6 @@ export const registerForTournament = authenticatedAction({
       throw error
     }
 
-    await invalidateTournamentParticipation(data.tournamentId, session.user.id)
-
     if (tournament.registrationType === RegistrationType.PAID) {
       return startPaidRegistrationCheckout({
         registrationId: registration.id,
@@ -205,9 +195,6 @@ export const registerForTournament = authenticatedAction({
         donationAmount: data.donationAmount,
       })
     }
-
-    expireActionTags([CACHE_TAGS.DASHBOARD_REGISTRATIONS])
-    expireActionTags([CACHE_TAGS.DASHBOARD_STATS])
 
     const ph = getPostHogServer()
     if (ph) {
@@ -288,10 +275,6 @@ export const cancelMyPendingRegistrationForTournament = authenticatedAction({
       })
     })
 
-    await invalidateTournamentParticipation(data.tournamentId, session.user.id)
-    expireActionTags([CACHE_TAGS.DASHBOARD_REGISTRATIONS])
-    expireActionTags([CACHE_TAGS.DASHBOARD_STATS])
-
     return { success: true, message: 'Inscription annulée.' }
   },
 })
@@ -299,14 +282,10 @@ export const cancelMyPendingRegistrationForTournament = authenticatedAction({
 /** Runs profile-entry cleanup in a mutation context rather than during RSC rendering. */
 export const expireMyPendingRegistrations = authenticatedAction({
   schema: z.object({}),
+  // RouteFreshnessBoundary refreshes only when something actually expired.
+  refreshOnSuccess: false,
   handler: async (_, session): Promise<ActionState<{ changed: boolean }>> => {
     const expired = await cleanupExpiredPendingRegistrations(session.user.id)
-    for (const impact of expired) {
-      await invalidateTournamentParticipation(
-        impact.tournamentId,
-        session.user.id,
-      )
-    }
     return { success: true, message: '', data: { changed: expired.length > 0 } }
   },
 })

@@ -7,8 +7,6 @@
  */
 
 import 'server-only'
-import { cacheLife, cacheTag } from 'next/cache'
-import { CACHE_TAGS } from '@/lib/config/constants/cache'
 import { logger } from '@/lib/core/logger'
 import prisma from '@/lib/core/prisma'
 import { TournamentStatus } from '@/prisma/generated/prisma/enums'
@@ -18,14 +16,10 @@ export interface TournamentSitemapEntry {
   updatedAt: Date
 }
 
-/** Published and archived tournament URLs change only after an admin mutation. */
+/** Published and archived tournament URLs. Cached only by `app/sitemap.ts` (crawler-facing). */
 export const getTournamentSitemapEntries = async (): Promise<
   TournamentSitemapEntry[]
 > => {
-  'use cache'
-  cacheLife('editorial')
-  cacheTag(CACHE_TAGS.TOURNAMENTS_SITEMAP)
-
   try {
     return await prisma.tournament.findMany({
       where: {

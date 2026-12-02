@@ -10,14 +10,9 @@
 
 import { cancelOrDeleteRegistration } from '@/lib/actions/registration-cancellation'
 import { authenticatedAction } from '@/lib/actions/safe-action'
-import { CACHE_TAGS } from '@/lib/config/constants'
 import prisma from '@/lib/core/prisma'
 import type { ActionState } from '@/lib/types/actions'
 import type { TeamWithMembers } from '@/lib/types/team'
-import {
-  expireActionTags,
-  invalidateTournamentParticipation,
-} from '@/lib/utils/cache-invalidation'
 import { handleCaptainSuccession } from '@/lib/utils/team'
 import {
   dissolveTeamSchema,
@@ -95,11 +90,6 @@ export const kickPlayer = authenticatedAction({
       await handleCaptainSuccession(tx, team, data.userId)
     })
 
-    await invalidateTournamentParticipation(data.tournamentId, data.userId)
-    expireActionTags([CACHE_TAGS.DASHBOARD_REGISTRATIONS])
-    expireActionTags([CACHE_TAGS.DASHBOARD_STATS])
-    expireActionTags([CACHE_TAGS.DASHBOARD_PAYMENTS])
-
     return {
       success: true,
       message: "Le joueur a été retiré de l'équipe.",
@@ -157,11 +147,6 @@ export const dissolveTeam = authenticatedAction({
       // 2. Delete the team (cascades to TeamMember records)
       await tx.team.delete({ where: { id: data.teamId } })
     })
-
-    await invalidateTournamentParticipation(data.tournamentId, memberUserIds)
-    expireActionTags([CACHE_TAGS.DASHBOARD_REGISTRATIONS])
-    expireActionTags([CACHE_TAGS.DASHBOARD_STATS])
-    expireActionTags([CACHE_TAGS.DASHBOARD_PAYMENTS])
 
     return { success: true, message: "L'équipe a été dissoute." }
   },
@@ -227,8 +212,6 @@ export const updateTeamName = authenticatedAction({
       where: { id: team.id },
       data: { name: data.name },
     })
-
-    await invalidateTournamentParticipation(team.tournamentId)
 
     return { success: true, message: "Le nom de l'équipe a été mis à jour." }
   },

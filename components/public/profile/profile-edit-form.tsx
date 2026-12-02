@@ -10,7 +10,6 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { IdCard, Loader2, Pencil, Save, X } from 'lucide-react'
-import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -32,7 +31,6 @@ export const ProfileEditForm = ({
 }: ProfileEditFormProps) => {
   const [isEditing, setIsEditing] = useState<boolean>(false)
   const [isPending, startTransition] = useTransition()
-  const router = useRouter()
   const [feedback, setFeedback] = useState<{
     success: boolean
     message: string
@@ -68,7 +66,6 @@ export const ProfileEditForm = ({
         reset({ displayName: data.displayName })
         await authClient.getSession({ query: { disableCookieCache: true } })
         authClient.$store.notify('$sessionSignal')
-        router.refresh()
       } else if (result.errors?.displayName) {
         toast.error(result.errors.displayName[0])
       } else {

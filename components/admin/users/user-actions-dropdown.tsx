@@ -18,7 +18,6 @@ import {
   Trash2,
   Unlock,
 } from 'lucide-react'
-import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
 import {
@@ -70,7 +69,6 @@ export const UserActionsDropdown = ({
   user,
   viewerIsSuperAdmin,
 }: UserActionsDropdownProps) => {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null)
   const [banOpen, setBanOpen] = useState(false)
@@ -109,7 +107,6 @@ export const UserActionsDropdown = ({
 
       if (result.success) {
         toast.success(result.message)
-        router.refresh()
       } else {
         toast.error(result.message ?? 'Une erreur est survenue.')
       }

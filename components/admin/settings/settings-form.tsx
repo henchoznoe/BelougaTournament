@@ -10,7 +10,6 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2, Save } from 'lucide-react'
-import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -32,7 +31,6 @@ interface SettingsFormProps {
 
 export const SettingsForm = ({ settings }: SettingsFormProps) => {
   const [isPending, startTransition] = useTransition()
-  const router = useRouter()
 
   const {
     register,
@@ -78,7 +76,6 @@ export const SettingsForm = ({ settings }: SettingsFormProps) => {
           success: true,
           message: result.message ?? 'Paramètres enregistrés.',
         })
-        router.refresh()
       } else {
         setFeedback({
           success: false,

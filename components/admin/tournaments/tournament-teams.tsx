@@ -20,7 +20,6 @@ import {
   Users,
 } from 'lucide-react'
 import Image from 'next/image'
-import { useRouter } from 'next/navigation'
 import { useCallback, useMemo, useState, useTransition } from 'react'
 import { toast } from 'sonner'
 import {
@@ -63,7 +62,6 @@ interface MemberActionsProps {
 }
 
 const MemberActions = ({ tournament, team, member }: MemberActionsProps) => {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [promoteOpen, setPromoteOpen] = useState(false)
   const [kickOpen, setKickOpen] = useState(false)
@@ -79,7 +77,6 @@ const MemberActions = ({ tournament, team, member }: MemberActionsProps) => {
       })
       if (result.success) {
         toast.success(result.message)
-        router.refresh()
       } else {
         toast.error(result.message ?? 'Une erreur est survenue.')
       }
@@ -96,7 +93,6 @@ const MemberActions = ({ tournament, team, member }: MemberActionsProps) => {
       })
       if (result.success) {
         toast.success(result.message)
-        router.refresh()
       } else {
         toast.error(result.message ?? 'Une erreur est survenue.')
       }
@@ -200,7 +196,6 @@ interface DissolveTeamButtonProps {
 }
 
 const DissolveTeamButton = ({ tournament, team }: DissolveTeamButtonProps) => {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [open, setOpen] = useState(false)
 
@@ -212,7 +207,6 @@ const DissolveTeamButton = ({ tournament, team }: DissolveTeamButtonProps) => {
       })
       if (result.success) {
         toast.success(result.message)
-        router.refresh()
       } else {
         toast.error(result.message ?? 'Une erreur est survenue.')
       }

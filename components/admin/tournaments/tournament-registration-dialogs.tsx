@@ -9,7 +9,6 @@
 'use client'
 
 import { Loader2 } from 'lucide-react'
-import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
 import {
@@ -73,7 +72,6 @@ export const EditFieldsDialog = ({
   registration,
   fields,
 }: EditFieldsDialogProps) => {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [values, setValues] = useState<Record<string, string | number>>(
     parseFieldValues(registration.fieldValues),
@@ -88,7 +86,6 @@ export const EditFieldsDialog = ({
       if (result.success) {
         toast.success(result.message)
         onOpenChange(false)
-        router.refresh()
       } else {
         toast.error(result.message ?? 'Une erreur est survenue.')
       }
@@ -170,7 +167,6 @@ export const ChangeTeamDialog = ({
   registration,
   teams,
 }: ChangeTeamDialogProps) => {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [targetTeamId, setTargetTeamId] = useState('')
 
@@ -190,7 +186,6 @@ export const ChangeTeamDialog = ({
         toast.success(result.message)
         onOpenChange(false)
         setTargetTeamId('')
-        router.refresh()
       } else {
         toast.error(result.message ?? 'Une erreur est survenue.')
       }
@@ -269,7 +264,6 @@ export const DeleteRegistrationDialog = ({
   onOpenChange,
   registration,
 }: DeleteRegistrationDialogProps) => {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
 
   const displayName = registration.user.displayName || registration.user.name
@@ -281,7 +275,6 @@ export const DeleteRegistrationDialog = ({
       })
       if (result.success) {
         toast.success(result.message)
-        router.refresh()
       } else {
         toast.error(result.message ?? 'Une erreur est survenue.')
       }
@@ -334,7 +327,6 @@ export const RefundRegistrationDialog = ({
   onOpenChange,
   registration,
 }: RefundRegistrationDialogProps) => {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
 
   const displayName = registration.user.displayName || registration.user.name
@@ -346,7 +338,6 @@ export const RefundRegistrationDialog = ({
       })
       if (result.success) {
         toast.success(result.message)
-        router.refresh()
       } else {
         toast.error(result.message ?? 'Une erreur est survenue.')
       }
@@ -389,7 +380,6 @@ export const RenameTeamDialog = ({
   onOpenChange,
   registration,
 }: RenameTeamDialogProps) => {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [newTeamName, setNewTeamName] = useState(registration.team?.name ?? '')
 
@@ -403,7 +393,6 @@ export const RenameTeamDialog = ({
       })
       if (result.success) {
         toast.success(result.message)
-        router.refresh()
       } else {
         toast.error(result.message ?? 'Une erreur est survenue.')
       }

@@ -7,8 +7,8 @@
  */
 
 import 'server-only'
-import { cacheLife, cacheTag } from 'next/cache'
-import { CACHE_TAGS, CACHE_TAGS_DYNAMIC } from '@/lib/config/constants'
+import { connection } from 'next/server'
+import { cache } from 'react'
 import { logger } from '@/lib/core/logger'
 import prisma from '@/lib/core/prisma'
 import type { UserDetail, UserProfile, UserRow } from '@/lib/types/user'
@@ -75,10 +75,8 @@ export const getActiveUserBan = async (
 }
 
 /** Fetches all users for the admin users table (lightweight). */
-export const getUsers = async (): Promise<UserRow[]> => {
-  'use cache'
-  cacheLife('operational')
-  cacheTag(CACHE_TAGS.USERS)
+export const getUsers = cache(async (): Promise<UserRow[]> => {
+  await connection()
 
   try {
     const rows = await prisma.user.findMany({
@@ -104,72 +102,70 @@ export const getUsers = async (): Promise<UserRow[]> => {
     logger.error({ error }, 'Error fetching users')
     throw error
   }
-}
+})
 
 /** Fetches a single user with full detail for the admin user detail page. Returns null if not found. */
-export const getUserById = async (
-  userId: string,
-): Promise<UserDetail | null> => {
-  'use cache'
-  cacheLife('operational')
-  cacheTag(CACHE_TAGS_DYNAMIC.USER(userId))
+export const getUserById = cache(
+  async (userId: string): Promise<UserDetail | null> => {
+    await connection()
 
-  try {
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: {
-        id: true,
-        name: true,
-        displayName: true,
-        email: true,
-        image: true,
-        discordId: true,
-        role: true,
-        createdAt: true,
-        lastSeenAt: true,
-        bannedAt: true,
-        bannedUntil: true,
-        banReason: true,
-        isPublic: true,
-        registrations: {
-          orderBy: { createdAt: 'desc' },
-          select: {
-            id: true,
-            createdAt: true,
-            status: true,
-            paymentStatus: true,
-            entryFeeAmountSnapshot: true,
-            entryFeeCurrencySnapshot: true,
-            tournament: {
-              select: {
-                title: true,
-                slug: true,
-                format: true,
+    try {
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: {
+          id: true,
+          name: true,
+          displayName: true,
+          email: true,
+          image: true,
+          discordId: true,
+          role: true,
+          createdAt: true,
+          lastSeenAt: true,
+          bannedAt: true,
+          bannedUntil: true,
+          banReason: true,
+          isPublic: true,
+          registrations: {
+            orderBy: { createdAt: 'desc' },
+            select: {
+              id: true,
+              createdAt: true,
+              status: true,
+              paymentStatus: true,
+              entryFeeAmountSnapshot: true,
+              entryFeeCurrencySnapshot: true,
+              tournament: {
+                select: {
+                  title: true,
+                  slug: true,
+                  format: true,
+                },
               },
-            },
-            team: {
-              select: {
-                name: true,
+              team: {
+                select: {
+                  name: true,
+                },
               },
-            },
-            payments: {
-              orderBy: { createdAt: 'desc' },
-              select: {
-                id: true,
-                amount: true,
-                currency: true,
-                status: true,
-                paidAt: true,
-                refundAmount: true,
+              payments: {
+                orderBy: { createdAt: 'desc' },
+                select: {
+                  id: true,
+                  amount: true,
+                  currency: true,
+                  status: true,
+                  paidAt: true,
+                  refundAmount: true,
+                },
               },
             },
           },
         },
-      },
-    })
-    return user as UserDetail | null
-  } catch (error) {
-    logger.error({ error }, 'Error fetching user by ID')
-    throw error
-  }
-}
+      })
+      return user as UserDetail | null
+    } catch (error) {
+      logger.error({ error }, 'Error fetching user by ID')
+      throw error
+    }
+  },
+)

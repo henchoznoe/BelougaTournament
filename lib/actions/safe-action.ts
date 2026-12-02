@@ -6,6 +6,7 @@
  * Copyright (c) 2026 Noé Henchoz
  */
 
+import { refresh } from 'next/cache'
 import { headers } from 'next/headers'
 import type { z } from 'zod'
 import auth from '@/lib/core/auth'
@@ -45,6 +46,12 @@ type ActionOptions<T extends z.ZodType, TOutput = unknown> = {
   schema: T
   role?: Role | Role[]
   handler: ActionHandler<z.infer<T>, TOutput>
+  /**
+   * Re-render the caller's current route after a successful handler so the
+   * response carries fresh server data. Defaults to true; opt out only for
+   * actions whose caller decides itself whether a refresh is needed.
+   */
+  refreshOnSuccess?: boolean
 }
 
 type PublicActionOptions<T extends z.ZodType, TOutput = unknown> = {
@@ -53,13 +60,27 @@ type PublicActionOptions<T extends z.ZodType, TOutput = unknown> = {
 }
 
 /**
+ * Refreshes the client router after a committed mutation. Server data is never
+ * cached, so this is the only freshness step a mutation needs. A refresh
+ * failure must not turn a committed write into a reported failure.
+ */
+const refreshClientRouter = (): void => {
+  try {
+    refresh()
+  } catch (error) {
+    logger.error({ error }, 'Client router refresh failed after mutation')
+  }
+}
+
+/**
  * Wraps a server action with authentication, role checking, input validation,
- * structured logging, and error capturing.
+ * structured logging, error capturing, and a post-mutation router refresh.
  */
 export function authenticatedAction<T extends z.ZodType, TOutput = unknown>({
   schema,
   role,
   handler,
+  refreshOnSuccess = true,
 }: ActionOptions<T, TOutput>) {
   return async (data: z.infer<T>): Promise<ActionState<TOutput>> => {
     // Hoisted so the catch block can attribute exceptions to the user.
@@ -110,7 +131,12 @@ export function authenticatedAction<T extends z.ZodType, TOutput = unknown>({
 
       // 4. Execute Handler
       // BetterAuth returns a generic session shape; cast to our typed AuthSession
-      return await handler(validatedFields.data, session as AuthSession)
+      const result = await handler(validatedFields.data, session as AuthSession)
+
+      // 5. Refresh the caller's route so it renders the committed state
+      if (result.success && refreshOnSuccess) refreshClientRouter()
+
+      return result
     } catch (error) {
       const prismaResult = handlePrismaError(error)
       if (prismaResult) {

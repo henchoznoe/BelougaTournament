@@ -1,6 +1,6 @@
 /**
  * File: lib/utils/route-freshness.ts
- * Description: Coalesces navigation freshness checks without polling or refresh loops.
+ * Description: Refreshes history-restored routes and post-cleanup profiles, without polling or loops.
  * Author: Noé Henchoz
  * License: MIT
  * Copyright (c) 2026 Noé Henchoz
@@ -29,10 +29,12 @@ export const createRouteFreshnessController = (options: {
       if (!disposed && needsRouteFreshness(pathname)) options.refresh()
     })
   }
+  // Forward navigations already fetch fresh server data (nothing is cached
+  // server-side and staleTimes.dynamic is 0). Only history restoration reuses
+  // the client router cache, and the profile cleanup may change data after render.
   const navigate = async (path: string, search: string, restoring = false) => {
     const key = `${path}?${search}`
     if (current === key && !restoring) return
-    const initial = current === null && !restoring
     current = key
     pathname = path
     const version = ++revision
@@ -47,8 +49,8 @@ export const createRouteFreshnessController = (options: {
       } finally {
         profileCleanup = null
       }
-      if (!disposed && version === revision && (!initial || changed)) refresh()
-    } else if (!initial) refresh()
+      if (!disposed && version === revision && (restoring || changed)) refresh()
+    } else if (restoring) refresh()
   }
   return {
     navigate,
