@@ -101,23 +101,31 @@ export const DashboardRecentRegistrations = ({
       ) : (
         <div className="max-h-105 space-y-2 overflow-y-auto pr-1">
           {registrations.map(reg => (
-            <Link
+            <div
               key={reg.id}
-              href={ROUTES.ADMIN_TOURNAMENT_DETAIL(reg.tournament.slug)}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/5 bg-white/2 px-4 py-3 transition-colors hover:border-white/10 hover:bg-white/5"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/5 bg-white/2 px-4 py-3"
             >
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-white">
-                  {reg.user.name}
-                </p>
-                <p className="mt-0.5 truncate text-xs text-zinc-400">
+                <Link
+                  href={ROUTES.ADMIN_USER_DETAIL(reg.user.id)}
+                  className="block truncate text-sm font-medium text-white hover:text-blue-300"
+                >
+                  {reg.user.displayName || reg.user.name}
+                </Link>
+                <Link
+                  href={ROUTES.ADMIN_TOURNAMENT_TAB(
+                    reg.tournament.slug,
+                    'registrations',
+                  )}
+                  className="mt-0.5 block truncate text-xs text-zinc-400 hover:text-blue-300"
+                >
                   {reg.tournament.title}
-                </p>
+                </Link>
               </div>
-              <span className="ml-4 shrink-0 text-xs text-zinc-400">
+              <span className="ml-4 shrink-0 text-xs tabular-nums text-zinc-400">
                 {formatDateTime(reg.createdAt)}
               </span>
-            </Link>
+            </div>
           ))}
         </div>
       )}

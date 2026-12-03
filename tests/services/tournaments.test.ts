@@ -8,6 +8,7 @@
 
 import { connection } from 'next/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ADMIN_PAYMENT_HISTORY_SELECT } from '@/lib/services/admin-payment-select'
 
 // ---------------------------------------------------------------------------
 // Mocks
@@ -26,6 +27,7 @@ const mockFindUnique = vi.fn()
 const mockFindFirst = vi.fn()
 const mockCount = vi.fn()
 const mockRegistrationFindMany = vi.fn()
+const mockRegistrationCount = vi.fn()
 const mockTeamFindMany = vi.fn()
 vi.mock('@/lib/core/prisma', () => ({
   default: {
@@ -37,6 +39,7 @@ vi.mock('@/lib/core/prisma', () => ({
     },
     tournamentRegistration: {
       findMany: (...args: unknown[]) => mockRegistrationFindMany(...args),
+      count: (...args: unknown[]) => mockRegistrationCount(...args),
     },
     team: {
       findMany: (...args: unknown[]) => mockTeamFindMany(...args),
@@ -54,6 +57,7 @@ const {
   getTournamentById,
   getRegistrations,
   getTeams,
+  getTournamentMoneyHolds,
 } = await import('@/lib/services/tournaments-admin')
 
 const {
@@ -635,6 +639,7 @@ describe('getRegistrations', () => {
         createdAt: true,
         status: true,
         paymentStatus: true,
+        payments: ADMIN_PAYMENT_HISTORY_SELECT,
         user: {
           select: {
             id: true,
@@ -1483,5 +1488,31 @@ describe('getTournamentTeamRegistrants', () => {
     mockTeamFindMany.mockRejectedValue(new Error('DB error'))
 
     await expect(getTournamentTeamRegistrants('t1')).rejects.toThrow()
+  })
+})
+
+describe('getTournamentMoneyHolds', () => {
+  it('counts paid registrations and fees still held (paid or kept without refund)', async () => {
+    mockRegistrationCount.mockResolvedValueOnce(2).mockResolvedValueOnce(5)
+
+    expect(await getTournamentMoneyHolds('tourn-1')).toEqual({
+      paidCount: 2,
+      heldCount: 5,
+    })
+    expect(mockRegistrationCount).toHaveBeenNthCalledWith(1, {
+      where: { tournamentId: 'tourn-1', paymentStatus: { in: ['PAID'] } },
+    })
+    expect(mockRegistrationCount).toHaveBeenNthCalledWith(2, {
+      where: {
+        tournamentId: 'tourn-1',
+        paymentStatus: { in: ['PAID', 'FORFEITED'] },
+      },
+    })
+  })
+
+  it('logs and rethrows database errors', async () => {
+    mockRegistrationCount.mockRejectedValueOnce(new Error('DB down'))
+
+    await expect(getTournamentMoneyHolds('tourn-1')).rejects.toThrow('DB down')
   })
 })

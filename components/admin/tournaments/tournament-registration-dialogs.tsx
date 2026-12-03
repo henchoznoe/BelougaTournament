@@ -35,11 +35,7 @@ import {
   adminRefundRegistration,
   adminUpdateRegistrationFields,
 } from '@/lib/actions/registrations'
-import {
-  adminChangeTeam,
-  adminUpdateTeamName,
-} from '@/lib/actions/registrations-team'
-import { VALIDATION_LIMITS } from '@/lib/config/constants'
+import { adminChangeTeam } from '@/lib/actions/registrations-team'
 import type {
   TeamItem,
   TournamentFieldItem,
@@ -339,88 +335,5 @@ export const RefundRegistrationDialog = ({
       onConfirm={handleRefund}
       isPending={isPending}
     />
-  )
-}
-
-// ─── Rename Team Dialog ───────────────────────────────────────────────────────
-
-interface RenameTeamDialogProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  registration: TournamentRegistrationItem
-}
-
-export const RenameTeamDialog = ({
-  open,
-  onOpenChange,
-  registration,
-}: RenameTeamDialogProps) => {
-  const [isPending, startTransition] = useTransition()
-  const [newTeamName, setNewTeamName] = useState(registration.team?.name ?? '')
-
-  const handleRename = () => {
-    const teamId = registration.team?.id
-    if (!teamId) return
-    startTransition(async () => {
-      const result = await adminUpdateTeamName({
-        teamId,
-        name: newTeamName.trim(),
-      })
-      if (result.success) {
-        toast.success(result.message)
-      } else {
-        toast.error(result.message ?? 'Une erreur est survenue.')
-      }
-      onOpenChange(false)
-    })
-  }
-
-  if (!registration.team) return null
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Renommer l'équipe</DialogTitle>
-          <DialogDescription>
-            Équipe actuelle : {registration.team.name}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="space-y-2">
-          <Label htmlFor="admin-rename-team" className="text-sm">
-            Nouveau nom
-          </Label>
-          <Input
-            id="admin-rename-team"
-            value={newTeamName}
-            onChange={e => setNewTeamName(e.target.value)}
-            maxLength={VALIDATION_LIMITS.TEAM_NAME_MAX}
-            disabled={isPending}
-          />
-        </div>
-        <DialogFooter>
-          <Button
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-            disabled={isPending}
-          >
-            Annuler
-          </Button>
-          <Button
-            onClick={handleRename}
-            disabled={
-              isPending ||
-              newTeamName.trim().length < VALIDATION_LIMITS.TEAM_NAME_MIN ||
-              newTeamName.trim() === registration.team.name
-            }
-          >
-            {isPending ? (
-              <Loader2 className="mr-2 size-4 animate-spin" />
-            ) : null}
-            Renommer
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   )
 }

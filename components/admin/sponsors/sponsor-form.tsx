@@ -46,6 +46,9 @@ interface SponsorFormProps {
 
 export const SponsorForm = ({ sponsor }: SponsorFormProps) => {
   const isEditing = !!sponsor
+  const cancelHref = sponsor
+    ? ROUTES.ADMIN_SPONSOR_DETAIL(sponsor.id)
+    : ROUTES.ADMIN_SPONSORS
   const [isPending, startTransition] = useTransition()
   const { progress: uploadProgress, upload } = useMediaUpload()
   const isUploading = uploadProgress.pending
@@ -154,6 +157,10 @@ export const SponsorForm = ({ sponsor }: SponsorFormProps) => {
       const result = isEditing
         ? await updateSponsor({ ...data, id: sponsor.id })
         : await createSponsor(data)
+      const createdId =
+        !isEditing && result.data && typeof result.data === 'object'
+          ? (result.data as { id?: string }).id
+          : undefined
 
       if (result.success) {
         toast.success(result.message)
@@ -162,7 +169,9 @@ export const SponsorForm = ({ sponsor }: SponsorFormProps) => {
         router.push(
           isEditing
             ? ROUTES.ADMIN_SPONSOR_DETAIL(sponsor.id)
-            : ROUTES.ADMIN_SPONSORS,
+            : createdId
+              ? ROUTES.ADMIN_SPONSOR_DETAIL(createdId)
+              : ROUTES.ADMIN_SPONSORS,
         )
       } else {
         setActionError(
@@ -486,7 +495,7 @@ export const SponsorForm = ({ sponsor }: SponsorFormProps) => {
               window.confirm('Quitter sans enregistrer les modifications ?')
             ) {
               allowLeave()
-              router.push(ROUTES.ADMIN_SPONSORS)
+              router.push(cancelHref)
             }
           }}
           className="text-zinc-400"

@@ -15,13 +15,16 @@ import {
   Info,
   Mail,
   OctagonX,
+  ReceiptText,
   Swords,
   Trophy,
   User,
 } from 'lucide-react'
 import Image from 'next/image'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
+import { RegistrationDetailSheet } from '@/components/admin/ui/registration-detail-sheet'
 import { StatusBadge } from '@/components/admin/ui/status-badge'
+import { Button } from '@/components/ui/button'
 import { PendingLink as Link } from '@/components/ui/pending-link'
 import {
   Table,
@@ -111,6 +114,54 @@ const StatsSummary = ({ user }: StatsSummaryProps) => {
   )
 }
 
+// ─── Registration Detail ─────────────────────────────────────────────────────
+
+const RegistrationDetailButton = ({
+  registration,
+  userName,
+}: {
+  registration: UserDetailType['registrations'][number]
+  userName: string
+}) => {
+  const [open, setOpen] = useState(false)
+
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        className="text-zinc-400 hover:text-zinc-200"
+        onClick={() => setOpen(true)}
+        aria-label={`Détail de l'inscription à ${registration.tournament.title}`}
+      >
+        <ReceiptText />
+      </Button>
+      <RegistrationDetailSheet
+        open={open}
+        onOpenChange={setOpen}
+        title={registration.tournament.title}
+        description={`Inscription de ${userName}.`}
+        status={registration.status}
+        paymentStatus={registration.paymentStatus}
+        createdAt={registration.createdAt}
+        payments={registration.payments}
+        links={
+          <Button variant="outline" size="sm" asChild>
+            <Link
+              href={ROUTES.ADMIN_TOURNAMENT_TAB(
+                registration.tournament.slug,
+                'registrations',
+              )}
+            >
+              Voir les inscriptions du tournoi
+            </Link>
+          </Button>
+        }
+      />
+    </>
+  )
+}
+
 // ─── Registrations Table ─────────────────────────────────────────────────────
 
 interface RegistrationsTableProps {
@@ -152,6 +203,9 @@ const RegistrationsTable = ({ user }: RegistrationsTableProps) => {
               <TableHead className="hidden text-zinc-400 lg:table-cell">
                 Date
               </TableHead>
+              <TableHead className="w-10">
+                <span className="sr-only">Détail</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -166,8 +220,19 @@ const RegistrationsTable = ({ user }: RegistrationsTableProps) => {
                   </Link>
                 </TableCell>
                 <TableCell className="hidden text-sm text-zinc-400 sm:table-cell">
-                  {reg.team?.name ??
-                    TOURNAMENT_FORMAT_LABELS[reg.tournament.format]}
+                  {reg.team ? (
+                    <Link
+                      href={ROUTES.ADMIN_TEAM_DETAIL(
+                        reg.tournament.slug,
+                        reg.team.id,
+                      )}
+                      className="transition-colors hover:text-blue-300"
+                    >
+                      {reg.team.name}
+                    </Link>
+                  ) : (
+                    TOURNAMENT_FORMAT_LABELS[reg.tournament.format]
+                  )}
                 </TableCell>
                 <TableCell>
                   <StatusBadge meta={REGISTRATION_STATUS_META[reg.status]} />
@@ -185,6 +250,12 @@ const RegistrationsTable = ({ user }: RegistrationsTableProps) => {
                 </TableCell>
                 <TableCell className="hidden text-sm text-zinc-400 lg:table-cell">
                   {formatDate(reg.createdAt)}
+                </TableCell>
+                <TableCell>
+                  <RegistrationDetailButton
+                    registration={reg}
+                    userName={user.displayName || user.name}
+                  />
                 </TableCell>
               </TableRow>
             ))}

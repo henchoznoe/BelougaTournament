@@ -134,7 +134,9 @@ export const getRecentRegistrations = cache(
           createdAt: true,
           user: {
             select: {
+              id: true,
               name: true,
+              displayName: true,
               image: true,
             },
           },

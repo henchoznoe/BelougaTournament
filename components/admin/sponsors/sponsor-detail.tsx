@@ -12,10 +12,10 @@ import {
   Calendar,
   Clock,
   ExternalLink,
+  EyeOff,
   Globe,
   Handshake,
   Info,
-  Loader2,
   Pencil,
   Power,
   Trash2,
@@ -24,18 +24,8 @@ import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
+import { ConfirmDialog } from '@/components/admin/ui/confirm-dialog'
 import { StatusBadge } from '@/components/admin/ui/status-badge'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { PendingLink as Link } from '@/components/ui/pending-link'
 import { deleteSponsor, toggleSponsorStatus } from '@/lib/actions/sponsors'
@@ -45,106 +35,98 @@ import { cn } from '@/lib/utils/cn'
 import { formatDate } from '@/lib/utils/formatting'
 import type { Sponsor } from '@/prisma/generated/prisma/client'
 
-// ─── Status Badge (clickable toggle) ─────────────────────────────────────────
+// ─── Status Badge ────────────────────────────────────────────────────────────
 
 interface SponsorStatusBadgeProps {
   sponsor: Sponsor
 }
 
-export const SponsorStatusBadge = ({ sponsor }: SponsorStatusBadgeProps) => {
-  const [isPending, startTransition] = useTransition()
+export const SponsorStatusBadge = ({ sponsor }: SponsorStatusBadgeProps) => (
+  <StatusBadge meta={sponsorStatus(sponsor.enabled)} size="md" />
+)
 
-  const handleToggle = () => {
-    startTransition(async () => {
-      const result = await toggleSponsorStatus({ id: sponsor.id })
-      if (result.success) {
-        toast.success(result.message)
-      } else {
-        toast.error(result.message ?? 'Une erreur est survenue.')
-      }
-    })
-  }
-
-  return (
-    <button
-      type="button"
-      onClick={handleToggle}
-      disabled={isPending}
-      aria-label={`${sponsor.enabled ? 'Désactiver' : 'Activer'} le sponsor`}
-      className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors',
-        'cursor-pointer disabled:opacity-60',
-        sponsor.enabled
-          ? 'bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20'
-          : 'bg-zinc-500/10 text-zinc-400 hover:bg-zinc-500/20',
-      )}
-    >
-      {isPending ? (
-        <Loader2 className="size-3 animate-spin" />
-      ) : (
-        <Power className="size-3" />
-      )}
-      {sponsor.enabled ? 'Actif' : 'Inactif'}
-    </button>
-  )
-}
-
-// ─── Action Buttons (Edit + Delete) ──────────────────────────────────────────
+// ─── Action Buttons (Toggle + Edit + Delete) ─────────────────────────────────
 
 interface SponsorDetailActionsProps {
   sponsor: Sponsor
 }
+
+type SponsorAction = 'toggle' | 'delete'
 
 export const SponsorDetailActions = ({
   sponsor,
 }: SponsorDetailActionsProps) => {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
+  const [action, setAction] = useState<SponsorAction | null>(null)
 
-  const handleDelete = () => {
+  const run = () => {
+    if (!action) return
     startTransition(async () => {
-      const result = await deleteSponsor({ id: sponsor.id })
+      const result =
+        action === 'toggle'
+          ? await toggleSponsorStatus({ id: sponsor.id })
+          : await deleteSponsor({ id: sponsor.id })
       if (result.success) {
         toast.success(result.message)
-        router.push(ROUTES.ADMIN_SPONSORS)
+        if (action === 'delete') {
+          router.push(ROUTES.ADMIN_SPONSORS)
+          return
+        }
       } else {
         toast.error(result.message ?? 'Une erreur est survenue.')
       }
+      setAction(null)
     })
   }
 
   return (
     <div className="flex items-center gap-2">
+      <Button variant="outline" size="sm" onClick={() => setAction('toggle')}>
+        {sponsor.enabled ? <EyeOff /> : <Power />}
+        {sponsor.enabled ? 'Désactiver' : 'Activer'}
+      </Button>
       <Button variant="outline" size="sm" asChild>
         <Link href={ROUTES.ADMIN_SPONSOR_EDIT(sponsor.id)}>
-          <Pencil className="size-4" />
+          <Pencil />
           Modifier
         </Link>
       </Button>
-      <AlertDialog>
-        <AlertDialogTrigger asChild>
-          <Button variant="destructive" size="sm">
-            <Trash2 className="size-4" />
-            Supprimer
-          </Button>
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Supprimer {sponsor.name} ?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Cette action est irréversible. Le sponsor sera définitivement
-              supprimé.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} disabled={isPending}>
-              {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
-              Supprimer
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Button
+        variant="destructive"
+        size="sm"
+        onClick={() => setAction('delete')}
+      >
+        <Trash2 />
+        Supprimer
+      </Button>
+      <ConfirmDialog
+        open={action === 'toggle'}
+        onOpenChange={open => !open && setAction(null)}
+        title={
+          sponsor.enabled
+            ? `Désactiver ${sponsor.name} ?`
+            : `Activer ${sponsor.name} ?`
+        }
+        description={
+          sponsor.enabled
+            ? "Le sponsor n'est plus affiché sur le site public. Vous pourrez le réactiver."
+            : 'Le sponsor est affiché sur le site public.'
+        }
+        confirmLabel={sponsor.enabled ? 'Désactiver' : 'Activer'}
+        onConfirm={run}
+        isPending={isPending}
+      />
+      <ConfirmDialog
+        open={action === 'delete'}
+        onOpenChange={open => !open && setAction(null)}
+        tone="danger"
+        title={`Supprimer ${sponsor.name} ?`}
+        description="Le sponsor est supprimé définitivement. Pour le retirer temporairement du site, désactivez-le plutôt."
+        confirmLabel="Supprimer le sponsor"
+        onConfirm={run}
+        isPending={isPending}
+      />
     </div>
   )
 }

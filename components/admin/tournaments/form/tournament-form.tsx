@@ -131,6 +131,9 @@ interface TournamentFormProps {
 
 export const TournamentForm = ({ tournament }: TournamentFormProps) => {
   const isEditing = !!tournament
+  const cancelHref = tournament
+    ? ROUTES.ADMIN_TOURNAMENT_DETAIL(tournament.slug)
+    : ROUTES.ADMIN_TOURNAMENTS
   const [isPending, startTransition] = useTransition()
   const [mediaUploading, setMediaUploading] = useState(false)
   const [showLeaveDialog, setShowLeaveDialog] = useState(false)
@@ -481,7 +484,7 @@ export const TournamentForm = ({ tournament }: TournamentFormProps) => {
             if (isDirty) {
               setShowLeaveDialog(true)
             } else {
-              router.push(ROUTES.ADMIN_TOURNAMENTS)
+              router.push(cancelHref)
             }
           }}
           className="text-zinc-400"
@@ -518,7 +521,7 @@ export const TournamentForm = ({ tournament }: TournamentFormProps) => {
               onClick={() => {
                 allowLeave()
                 reset()
-                router.push(ROUTES.ADMIN_TOURNAMENTS)
+                router.push(cancelHref)
               }}
               className="bg-red-600 text-white hover:bg-red-500"
             >

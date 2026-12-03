@@ -640,17 +640,18 @@ describe('tournament admin actions', () => {
     ).toEqual({ success: true, message: 'Le tournoi a été mis à jour.' })
   })
 
-  it('updates tournament status for admins', async () => {
-    expect(
-      await updateTournamentStatus({
-        id: TOURNAMENT_UUID,
-        status: TournamentStatus.PUBLISHED,
-      }),
-    ).toEqual({
-      success: true,
-      message: 'Le statut du tournoi a été mis à jour.',
-    })
-  })
+  it.each([
+    [TournamentStatus.PUBLISHED, 'Tournoi publié.'],
+    [TournamentStatus.ARCHIVED, 'Tournoi archivé.'],
+    [TournamentStatus.DRAFT, 'Tournoi remis en brouillon.'],
+  ])(
+    'confirms the %s status change with a matching toast',
+    async (status, message) => {
+      expect(
+        await updateTournamentStatus({ id: TOURNAMENT_UUID, status }),
+      ).toEqual({ success: true, message })
+    },
+  )
 
   it('rejects deleting a tournament that still holds paid or kept fees', async () => {
     mockRegistrationCount.mockResolvedValueOnce(1)
@@ -687,7 +688,7 @@ describe('tournament admin actions', () => {
     ).toEqual({
       success: false,
       message:
-        "Impossible de repasser en brouillon : des inscriptions payées existent. Remboursez-les d'abord.",
+        "Impossible de repasser en brouillon : des joueurs ont payé leur inscription. Remboursez-les d'abord.",
     })
   })
 
@@ -701,7 +702,7 @@ describe('tournament admin actions', () => {
       }),
     ).toEqual({
       success: true,
-      message: 'Le statut du tournoi a été mis à jour.',
+      message: 'Tournoi remis en brouillon.',
     })
   })
 })

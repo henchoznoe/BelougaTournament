@@ -8,216 +8,21 @@
 
 'use client'
 
-import {
-  Crown,
-  MoreHorizontal,
-  Search,
-  Shield,
-  Trash2,
-  UserMinus,
-  UserRound,
-  Users,
-} from 'lucide-react'
+import { Crown, Search, Shield, Users } from 'lucide-react'
 import Image from 'next/image'
-import { useCallback, useMemo, useState, useTransition } from 'react'
-import { toast } from 'sonner'
-import { ConfirmDialog } from '@/components/admin/ui/confirm-dialog'
-import { Button } from '@/components/ui/button'
+import { useCallback, useMemo, useState } from 'react'
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+  DissolveTeamButton,
+  MemberActions,
+} from '@/components/admin/tournaments/team-actions'
+import { StatusBadge } from '@/components/admin/ui/status-badge'
 import { Input } from '@/components/ui/input'
 import { PendingLink as Link } from '@/components/ui/pending-link'
-import { adminPromoteCaptain } from '@/lib/actions/registrations-team'
-import { dissolveTeam, kickPlayer } from '@/lib/actions/tournament-team'
+import { teamCompletion } from '@/lib/config/constants/admin-labels'
 import { ROUTES } from '@/lib/config/routes'
-import type {
-  TeamItem,
-  TeamMemberItem,
-  TournamentDetail,
-} from '@/lib/types/tournament'
+import type { TeamItem, TournamentDetail } from '@/lib/types/tournament'
 import { cn } from '@/lib/utils/cn'
 import { formatDate, pluralize } from '@/lib/utils/formatting'
-import { RegistrationType } from '@/prisma/generated/prisma/enums'
-
-// ─── Member Actions ──────────────────────────────────────────────────────────
-
-interface MemberActionsProps {
-  tournament: TournamentDetail
-  team: TeamItem
-  member: TeamMemberItem
-}
-
-const MemberActions = ({ tournament, team, member }: MemberActionsProps) => {
-  const [isPending, startTransition] = useTransition()
-  const [promoteOpen, setPromoteOpen] = useState(false)
-  const [kickOpen, setKickOpen] = useState(false)
-
-  const isCaptain = team.captain.id === member.user.id
-  const displayName = member.user.displayName || member.user.name
-  const isPaidTournament = tournament.registrationType === RegistrationType.PAID
-
-  const handlePromote = () => {
-    startTransition(async () => {
-      const result = await adminPromoteCaptain({
-        teamId: team.id,
-        userId: member.user.id,
-      })
-      if (result.success) {
-        toast.success(result.message)
-      } else {
-        toast.error(result.message ?? 'Une erreur est survenue.')
-      }
-      setPromoteOpen(false)
-    })
-  }
-
-  const handleKick = () => {
-    startTransition(async () => {
-      const result = await kickPlayer({
-        tournamentId: tournament.id,
-        teamId: team.id,
-        userId: member.user.id,
-      })
-      if (result.success) {
-        toast.success(result.message)
-      } else {
-        toast.error(result.message ?? 'Une erreur est survenue.')
-      }
-      setKickOpen(false)
-    })
-  }
-
-  return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="size-7 p-0"
-            aria-label="Actions du membre"
-          >
-            <MoreHorizontal className="size-3.5" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem asChild>
-            <Link href={ROUTES.ADMIN_USER_DETAIL(member.user.id)}>
-              <UserRound className="size-4" />
-              Voir l'utilisateur
-            </Link>
-          </DropdownMenuItem>
-          {!isCaptain && (
-            <DropdownMenuItem onSelect={() => setPromoteOpen(true)}>
-              <Crown className="size-4" />
-              Promouvoir capitaine
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            variant="destructive"
-            onSelect={() => setKickOpen(true)}
-          >
-            <UserMinus />
-            Exclure de l'équipe
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      <ConfirmDialog
-        open={promoteOpen}
-        onOpenChange={setPromoteOpen}
-        title={`Promouvoir ${displayName} capitaine ?`}
-        description={`${displayName} deviendra le capitaine de l'équipe ${team.name}. L'ancien capitaine restera membre.`}
-        confirmLabel="Promouvoir capitaine"
-        onConfirm={handlePromote}
-        isPending={isPending}
-      />
-
-      <ConfirmDialog
-        open={kickOpen}
-        onOpenChange={setKickOpen}
-        tone="danger"
-        title={`Exclure ${displayName} de l'équipe ?`}
-        description="Le joueur quitte l'équipe et son inscription au tournoi est annulée."
-        consequences={[
-          isCaptain &&
-            team.members.length > 1 &&
-            'Le membre le plus ancien devient capitaine.',
-          isCaptain &&
-            team.members.length === 1 &&
-            "L'équipe est dissoute, car c'est son dernier membre.",
-          isPaidTournament &&
-            "S'il a payé ses frais d'inscription, ils ne sont pas remboursés : l'inscription passe en « Non remboursé ».",
-        ]}
-        confirmLabel="Exclure de l'équipe"
-        onConfirm={handleKick}
-        isPending={isPending}
-      />
-    </>
-  )
-}
-
-// ─── Dissolve Team Button ────────────────────────────────────────────────────
-
-interface DissolveTeamButtonProps {
-  tournament: TournamentDetail
-  team: TeamItem
-}
-
-const DissolveTeamButton = ({ tournament, team }: DissolveTeamButtonProps) => {
-  const [isPending, startTransition] = useTransition()
-  const [open, setOpen] = useState(false)
-
-  const handleDissolve = () => {
-    startTransition(async () => {
-      const result = await dissolveTeam({
-        tournamentId: tournament.id,
-        teamId: team.id,
-      })
-      if (result.success) {
-        toast.success(result.message)
-      } else {
-        toast.error(result.message ?? 'Une erreur est survenue.')
-      }
-      setOpen(false)
-    })
-  }
-
-  return (
-    <>
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={() => setOpen(true)}
-        className="text-red-400 hover:bg-red-500/10 hover:text-red-300"
-        aria-label={`Dissoudre l'équipe ${team.name}`}
-      >
-        <Trash2 className="size-3.5" />
-        <span className="hidden sm:inline">Dissoudre</span>
-      </Button>
-      <ConfirmDialog
-        open={open}
-        onOpenChange={setOpen}
-        tone="danger"
-        title={`Dissoudre l'équipe ${team.name} ?`}
-        description={`L'équipe est supprimée et l'inscription de ses ${team.members.length} membre${pluralize(team.members.length)} est annulée. Cette action est irréversible.`}
-        consequences={[
-          tournament.registrationType === RegistrationType.PAID &&
-            "Les frais d'inscription payés ne sont pas remboursés : ces inscriptions passent en « Non remboursé ».",
-        ]}
-        confirmLabel="Dissoudre l'équipe"
-        onConfirm={handleDissolve}
-        isPending={isPending}
-      />
-    </>
-  )
-}
 
 // ─── Team Card ───────────────────────────────────────────────────────────────
 
@@ -248,21 +53,20 @@ const TeamCard = ({ tournament, team }: TeamCardProps) => {
             />
           </div>
           <div>
-            <h3 className="font-semibold text-white">{team.name}</h3>
-            <div className="flex items-center gap-2 text-xs text-zinc-500">
-              <span>
-                {memberCount}/{tournament.teamSize} joueur(s)
-              </span>
-              <span
-                className={cn(
-                  'rounded-full px-1.5 py-0.5 text-[9px] font-semibold',
-                  team.isFull
-                    ? 'bg-emerald-500/10 text-emerald-400'
-                    : 'bg-amber-500/10 text-amber-400',
-                )}
+            <h3 className="font-semibold text-white">
+              <Link
+                href={ROUTES.ADMIN_TEAM_DETAIL(tournament.slug, team.id)}
+                className="transition-colors hover:text-blue-300"
               >
-                {team.isFull ? 'Complète' : 'Incomplète'}
+                {team.name}
+              </Link>
+            </h3>
+            <div className="flex items-center gap-2 text-xs text-zinc-500">
+              <span className="tabular-nums">
+                {memberCount}/{tournament.teamSize} membre
+                {pluralize(tournament.teamSize)}
               </span>
+              <StatusBadge meta={teamCompletion(team.isFull)} />
             </div>
           </div>
         </div>
@@ -302,10 +106,10 @@ const TeamCard = ({ tournament, team }: TeamCardProps) => {
                     {displayName}
                   </Link>
                   {isCaptain && (
-                    <span className="inline-flex items-center gap-1 rounded bg-blue-500/10 px-1.5 py-0.5 text-[9px] font-semibold text-blue-400">
-                      <Crown className="size-2.5" />
-                      Capitaine
-                    </span>
+                    <StatusBadge
+                      meta={{ label: 'Capitaine', tone: 'brand' }}
+                      icon={<Crown aria-hidden="true" />}
+                    />
                   )}
                 </div>
               </div>
@@ -375,14 +179,14 @@ export const TournamentTeams = ({
         <div className="flex items-center gap-2 rounded-xl border border-white/5 bg-white/2 px-4 py-2.5 backdrop-blur-sm">
           <Users className="size-4 text-blue-400" />
           <span className="text-sm text-zinc-300">
-            {teams.length} équipe(s)
+            {teams.length} équipe{pluralize(teams.length)}
           </span>
         </div>
         {fullCount > 0 && (
           <div className="flex items-center gap-2 rounded-xl border border-white/5 bg-white/2 px-4 py-2.5 backdrop-blur-sm">
             <span className="size-2 rounded-full bg-emerald-400" />
             <span className="text-sm text-zinc-300">
-              {fullCount} complète(s)
+              {fullCount} complète{pluralize(fullCount)}
             </span>
           </div>
         )}
@@ -390,7 +194,7 @@ export const TournamentTeams = ({
           <div className="flex items-center gap-2 rounded-xl border border-white/5 bg-white/2 px-4 py-2.5 backdrop-blur-sm">
             <span className="size-2 rounded-full bg-amber-400" />
             <span className="text-sm text-zinc-300">
-              {incompleteCount} incomplète(s)
+              {incompleteCount} incomplète{pluralize(incompleteCount)}
             </span>
           </div>
         )}
@@ -410,7 +214,7 @@ export const TournamentTeams = ({
 
       {/* Count */}
       <p className="text-xs text-zinc-500">
-        {filtered.length} équipe(s)
+        {filtered.length} équipe{pluralize(filtered.length)}
         {filtered.length !== teams.length && ` sur ${teams.length}`}
       </p>
 

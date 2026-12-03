@@ -6,6 +6,7 @@
  * Copyright (c) 2026 Noé Henchoz
  */
 
+import type { AdminPaymentItem } from '@/lib/types/tournament-shared'
 import type {
   PaymentStatus,
   RegistrationStatus,
@@ -30,16 +31,6 @@ export type UserRow = {
   isPublic: boolean
 }
 
-/** A payment entry nested inside a registration row. */
-type UserPaymentRow = {
-  id: string
-  amount: number
-  currency: string
-  status: PaymentStatus
-  paidAt: Date | null
-  refundAmount: number | null
-}
-
 /** A registration entry nested inside a UserDetail. */
 type UserRegistrationRow = {
   id: string
@@ -53,8 +44,8 @@ type UserRegistrationRow = {
     slug: string
     format: TournamentFormat
   }
-  team: { name: string } | null
-  payments: UserPaymentRow[]
+  team: { id: string; name: string } | null
+  payments: AdminPaymentItem[]
 }
 
 /** Full user data for the admin user detail page. */

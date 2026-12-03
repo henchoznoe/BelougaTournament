@@ -6,7 +6,7 @@
  * Copyright (c) 2026 Noé Henchoz
  */
 
-import { Users } from 'lucide-react'
+import { Eye, Users } from 'lucide-react'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { AdminContentLayout } from '@/components/admin/ui/admin-content-layout'
@@ -15,6 +15,7 @@ import {
   UserDetailActions,
   UserRoleBadge,
 } from '@/components/admin/users/user-detail-actions'
+import { Button } from '@/components/ui/button'
 import { ROUTES } from '@/lib/config/routes'
 import { getSession } from '@/lib/services/auth'
 import { getUserById } from '@/lib/services/users'
@@ -53,12 +54,26 @@ const AdminUserDetailPage = async ({ params }: AdminUserDetailPageProps) => {
       ]}
       icon={Users}
       title={user.displayName || user.name}
-      subtitle={`@${user.name}`}
+      subtitle={`Nom Discord : @${user.name}`}
       titleExtra={
         <UserRoleBadge user={user} isSuperAdmin={viewerIsSuperAdmin} />
       }
       headerRight={
-        <UserDetailActions user={user} isSuperAdmin={viewerIsSuperAdmin} />
+        <>
+          {user.isPublic && (
+            <Button variant="ghost" size="sm" asChild>
+              <a
+                href={ROUTES.PLAYER_DETAIL(user.id)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <Eye />
+                Voir le profil public
+              </a>
+            </Button>
+          )}
+          <UserDetailActions user={user} isSuperAdmin={viewerIsSuperAdmin} />
+        </>
       }
     >
       <UserDetail user={user} />

@@ -6,7 +6,7 @@
  * Copyright (c) 2026 Noé Henchoz
  */
 
-import { LayoutDashboard } from 'lucide-react'
+import { LayoutDashboard, Plus } from 'lucide-react'
 import type { Metadata } from 'next'
 import { connection } from 'next/server'
 import { Suspense } from 'react'
@@ -29,29 +29,25 @@ import {
 } from '@/lib/services/dashboard'
 
 export const metadata: Metadata = {
-  title: 'Dashboard',
+  title: 'Tableau de bord',
 }
 
 const AdminDashboardPage = async () => {
   return (
     <AdminContentLayout
-      segments={[{ label: 'Dashboard' }]}
+      segments={[]}
       icon={LayoutDashboard}
-      title="Dashboard"
-      subtitle="Vue d'ensemble de la plateforme Belouga Tournament."
-    >
-      <div className="flex flex-wrap gap-3">
+      title="Tableau de bord"
+      subtitle="Ce qui se passe sur Belouga en ce moment : utilisateurs, finances et dernières inscriptions."
+      headerRight={
         <Button asChild>
           <PendingLink href={ROUTES.ADMIN_TOURNAMENT_NEW}>
+            <Plus />
             Créer un tournoi
           </PendingLink>
         </Button>
-        <Button variant="outline" asChild>
-          <PendingLink href={ROUTES.ADMIN_TOURNAMENTS}>
-            Gérer les tournois
-          </PendingLink>
-        </Button>
-      </div>
+      }
+    >
       <section aria-label="Synthèse de la plateforme">
         <Suspense fallback={<Skeleton className="h-40 w-full rounded-2xl" />}>
           <DashboardSummary />

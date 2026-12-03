@@ -6,10 +6,13 @@
  * Copyright (c) 2026 Noé Henchoz
  */
 
-import { Trophy } from 'lucide-react'
+import { Plus, Trophy } from 'lucide-react'
 import type { Metadata } from 'next'
 import { TournamentsList } from '@/components/admin/tournaments/tournaments-list'
 import { AdminContentLayout } from '@/components/admin/ui/admin-content-layout'
+import { Button } from '@/components/ui/button'
+import { PendingLink } from '@/components/ui/pending-link'
+import { ROUTES } from '@/lib/config/routes'
 import { getTournaments } from '@/lib/services/tournaments-admin'
 
 export const metadata: Metadata = {
@@ -24,7 +27,15 @@ const AdminTournamentsPage = async () => {
       segments={[{ label: 'Tournois' }]}
       icon={Trophy}
       title="Tournois"
-      subtitle="Gérez les tournois de la plateforme."
+      subtitle="Créez, publiez et suivez vos tournois. Cliquez sur un tournoi pour gérer ses inscriptions et ses équipes."
+      headerRight={
+        <Button asChild>
+          <PendingLink href={ROUTES.ADMIN_TOURNAMENT_NEW}>
+            <Plus />
+            Créer un tournoi
+          </PendingLink>
+        </Button>
+      }
     >
       <TournamentsList tournaments={tournaments} />
     </AdminContentLayout>

@@ -13,25 +13,23 @@ import {
   ChevronDown,
   ChevronUp,
   HandHeart,
-  ImageOff,
-  Loader2,
   MoreHorizontal,
   Pencil,
+  ReceiptText,
   RefreshCw,
+  Shield,
   Trash2,
-  Type,
   UserRound,
 } from 'lucide-react'
 import Image from 'next/image'
-import { useState, useTransition } from 'react'
-import { toast } from 'sonner'
+import { useState } from 'react'
 import {
   ChangeTeamDialog,
   DeleteRegistrationDialog,
   EditFieldsDialog,
   RefundRegistrationDialog,
-  RenameTeamDialog,
 } from '@/components/admin/tournaments/tournament-registration-dialogs'
+import { RegistrationDetailSheet } from '@/components/admin/ui/registration-detail-sheet'
 import { StatusBadge } from '@/components/admin/ui/status-badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -43,7 +41,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { PendingLink as Link } from '@/components/ui/pending-link'
 import { TableCell, TableRow } from '@/components/ui/table'
-import { adminDeleteTeamLogo } from '@/lib/actions/registrations-team'
 import {
   PAYMENT_STATUS_META,
   REGISTRATION_STATUS_META,
@@ -77,28 +74,18 @@ const RowActions = ({
   teams,
   fields,
 }: RowActionsProps) => {
-  const [isPending, startTransition] = useTransition()
+  const [detailOpen, setDetailOpen] = useState(false)
   const [editFieldsOpen, setEditFieldsOpen] = useState(false)
   const [changeTeamOpen, setChangeTeamOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [refundOpen, setRefundOpen] = useState(false)
-  const [renameTeamOpen, setRenameTeamOpen] = useState(false)
 
   const isTeam = tournament.format === TournamentFormat.TEAM
-  const canRefund = registration.paymentStatus === PaymentStatus.PAID
-
-  const handleDeleteLogo = () => {
-    const teamId = registration.team?.id
-    if (!teamId) return
-    startTransition(async () => {
-      const result = await adminDeleteTeamLogo({ teamId })
-      if (result.success) {
-        toast.success(result.message)
-      } else {
-        toast.error(result.message ?? 'Une erreur est survenue.')
-      }
-    })
-  }
+  const canRefund =
+    registration.paymentStatus === PaymentStatus.PAID ||
+    registration.paymentStatus === PaymentStatus.FORFEITED
+  const displayName = registration.user.displayName || registration.user.name
+  const fieldValues = parseFieldValues(registration.fieldValues)
 
   return (
     <>
@@ -106,62 +93,62 @@ const RowActions = ({
         <DropdownMenuTrigger asChild>
           <Button
             variant="ghost"
-            size="sm"
-            className="size-8 p-0"
-            aria-label="Actions"
+            size="icon-sm"
+            className="text-zinc-400 hover:text-zinc-200"
+            aria-label={`Actions pour ${displayName}`}
           >
-            <MoreHorizontal className="size-4" />
+            <MoreHorizontal />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+        <DropdownMenuContent
+          align="end"
+          className="border-white/10 bg-zinc-950"
+        >
+          <DropdownMenuItem onSelect={() => setDetailOpen(true)}>
+            <ReceiptText />
+            Voir le détail et les paiements
+          </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Link href={ROUTES.ADMIN_USER_DETAIL(registration.user.id)}>
-              <UserRound className="size-4" />
+              <UserRound />
               Voir l'utilisateur
             </Link>
           </DropdownMenuItem>
+          {registration.team && (
+            <DropdownMenuItem asChild>
+              <Link
+                href={ROUTES.ADMIN_TEAM_DETAIL(
+                  tournament.slug,
+                  registration.team.id,
+                )}
+              >
+                <Shield />
+                Voir l'équipe
+              </Link>
+            </DropdownMenuItem>
+          )}
+          {(fields.length > 0 || isTeam) && (
+            <DropdownMenuSeparator className="bg-white/5" />
+          )}
           {fields.length > 0 && (
             <DropdownMenuItem onSelect={() => setEditFieldsOpen(true)}>
-              <Pencil className="size-4" />
+              <Pencil />
               Modifier les champs
             </DropdownMenuItem>
           )}
           {isTeam && (
             <DropdownMenuItem onSelect={() => setChangeTeamOpen(true)}>
-              <ArrowRightLeft className="size-4" />
+              <ArrowRightLeft />
               Changer d'équipe
             </DropdownMenuItem>
           )}
-          {isTeam && registration.team && (
-            <DropdownMenuItem onSelect={() => setRenameTeamOpen(true)}>
-              <Type className="size-4" />
-              Renommer l'équipe
-            </DropdownMenuItem>
-          )}
-          {isTeam && registration.team?.logoUrl && (
-            <DropdownMenuItem
-              onSelect={handleDeleteLogo}
-              className="text-amber-400 focus:text-amber-300"
-              disabled={isPending}
-            >
-              {isPending ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <ImageOff className="size-4" />
-              )}
-              Retirer le logo
-            </DropdownMenuItem>
-          )}
+          <DropdownMenuSeparator className="bg-white/5" />
           {canRefund && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => setRefundOpen(true)}>
-                <RefreshCw />
-                Rembourser
-              </DropdownMenuItem>
-            </>
+            <DropdownMenuItem onSelect={() => setRefundOpen(true)}>
+              <RefreshCw />
+              Rembourser
+            </DropdownMenuItem>
           )}
-          <DropdownMenuSeparator />
           <DropdownMenuItem
             variant="destructive"
             onSelect={() => setDeleteOpen(true)}
@@ -172,12 +159,35 @@ const RowActions = ({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <EditFieldsDialog
-        open={editFieldsOpen}
-        onOpenChange={setEditFieldsOpen}
-        registration={registration}
-        fields={fields}
+      <RegistrationDetailSheet
+        open={detailOpen}
+        onOpenChange={setDetailOpen}
+        title={displayName}
+        description={
+          registration.team
+            ? `Inscription à ${tournament.title}, équipe ${registration.team.name}.`
+            : `Inscription à ${tournament.title}.`
+        }
+        status={registration.status}
+        paymentStatus={registration.paymentStatus}
+        createdAt={registration.createdAt}
+        fields={fields.map(field => ({
+          label: field.label,
+          value:
+            fieldValues[field.label] === undefined
+              ? ''
+              : String(fieldValues[field.label]),
+        }))}
+        payments={registration.payments}
       />
+      {fields.length > 0 && (
+        <EditFieldsDialog
+          open={editFieldsOpen}
+          onOpenChange={setEditFieldsOpen}
+          registration={registration}
+          fields={fields}
+        />
+      )}
       {isTeam && (
         <ChangeTeamDialog
           open={changeTeamOpen}
@@ -196,13 +206,6 @@ const RowActions = ({
         onOpenChange={setRefundOpen}
         registration={registration}
       />
-      {isTeam && registration.team && (
-        <RenameTeamDialog
-          open={renameTeamOpen}
-          onOpenChange={setRenameTeamOpen}
-          registration={registration}
-        />
-      )}
     </>
   )
 }
@@ -291,9 +294,15 @@ export const RegistrationRow = ({
                     />
                   </div>
                 )}
-                <span className="text-sm text-zinc-300">
+                <Link
+                  href={ROUTES.ADMIN_TEAM_DETAIL(
+                    tournament.slug,
+                    registration.team.id,
+                  )}
+                  className="text-sm text-zinc-300 transition-colors hover:text-blue-300"
+                >
                   {registration.team.name}
-                </span>
+                </Link>
                 {registration.team.captainId === registration.user.id && (
                   <StatusBadge meta={{ label: 'Capitaine', tone: 'brand' }} />
                 )}

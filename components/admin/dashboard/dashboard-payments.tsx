@@ -71,7 +71,7 @@ export const DashboardPayments = ({ payments }: DashboardPaymentsProps) => {
             {formatCentimes(payments.netRevenue)}
           </p>
           <p className="mt-0.5 text-xs text-zinc-400">
-            encaissé − remboursements − frais Stripe
+            = encaissé − remboursements − frais Stripe
           </p>
         </div>
       </div>

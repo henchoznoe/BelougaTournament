@@ -8,7 +8,7 @@
 
 'use client'
 
-import { ExternalLink, Plus, Search } from 'lucide-react'
+import { ExternalLink, Search } from 'lucide-react'
 import { useMemo } from 'react'
 import { useClientPagination } from '@/components/admin/hooks/use-client-pagination'
 import { useListQuery } from '@/components/admin/hooks/use-list-query'
@@ -20,7 +20,6 @@ import { SponsorActionsDropdown } from '@/components/admin/sponsors/sponsor-acti
 import { AdminPagination } from '@/components/admin/ui/admin-pagination'
 import { PendingTableRow } from '@/components/admin/ui/pending-table-row'
 import { StatusBadge } from '@/components/admin/ui/status-badge'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { PendingLink as Link } from '@/components/ui/pending-link'
 import {
@@ -162,15 +161,6 @@ export const SponsorsList = ({ sponsors }: SponsorsListProps) => {
               </SelectItem>
             </SelectContent>
           </Select>
-          <Button
-            asChild
-            className="gap-2 bg-blue-600 text-white hover:bg-blue-500"
-          >
-            <Link href={ROUTES.ADMIN_SPONSOR_NEW}>
-              <Plus className="size-4" />
-              Créer
-            </Link>
-          </Button>
         </div>
       </div>
 

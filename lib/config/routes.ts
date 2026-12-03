@@ -32,6 +32,10 @@ export const ROUTES = {
     `/admin/tournaments/${slug}` as const,
   ADMIN_TOURNAMENT_EDIT: (slug: string) =>
     `/admin/tournaments/${slug}/edit` as const,
+  ADMIN_TOURNAMENT_TAB: (slug: string, tab: 'registrations' | 'teams') =>
+    `/admin/tournaments/${slug}?tab=${tab}` as const,
+  ADMIN_TEAM_DETAIL: (slug: string, teamId: string) =>
+    `/admin/tournaments/${slug}/teams/${teamId}` as const,
   ADMIN_SPONSORS: '/admin/sponsors',
   ADMIN_SPONSOR_NEW: '/admin/sponsors/new',
   ADMIN_SPONSOR_DETAIL: (id: string) => `/admin/sponsors/${id}` as const,

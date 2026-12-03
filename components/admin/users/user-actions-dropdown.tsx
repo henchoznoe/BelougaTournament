@@ -82,9 +82,6 @@ export const UserActionsDropdown = ({
 
   const hasRoleActions = canPromoteToAdmin || canDemoteAdmin
   const hasBanActions = canBan || canUnban
-  const hasActions = hasRoleActions || canDelete || hasBanActions
-
-  if (!hasActions) return null
 
   const executeAction = (action: ConfirmAction) => {
     startTransition(async () => {
@@ -152,7 +149,7 @@ export const UserActionsDropdown = ({
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={`Actions pour ${user.name}`}
+            aria-label={`Actions pour ${user.displayName || user.name}`}
             className="text-zinc-400 hover:text-zinc-200"
             onClick={e => e.stopPropagation()}
           >
@@ -176,13 +173,13 @@ export const UserActionsDropdown = ({
               <DropdownMenuSeparator className="bg-white/5" />
               {canPromoteToAdmin && (
                 <DropdownMenuItem onClick={() => setConfirmAction('promote')}>
-                  <ShieldCheck className="size-4 text-blue-400" />
+                  <ShieldCheck />
                   Promouvoir admin
                 </DropdownMenuItem>
               )}
               {canDemoteAdmin && (
                 <DropdownMenuItem onClick={() => setConfirmAction('demote')}>
-                  <ShieldOff className="size-4 text-orange-400" />
+                  <ShieldOff />
                   Retirer le rôle admin
                 </DropdownMenuItem>
               )}
@@ -194,18 +191,15 @@ export const UserActionsDropdown = ({
               <DropdownMenuSeparator className="bg-white/5" />
               {canBan && (
                 <DropdownMenuItem
+                  variant="destructive"
                   onClick={() => setBanOpen(true)}
-                  className="text-red-400 focus:text-red-400"
                 >
                   <Ban className="size-4" />
                   Bannir
                 </DropdownMenuItem>
               )}
               {canUnban && (
-                <DropdownMenuItem
-                  onClick={() => setConfirmAction('unban')}
-                  className="text-emerald-400 focus:text-emerald-400"
-                >
+                <DropdownMenuItem onClick={() => setConfirmAction('unban')}>
                   <Unlock className="size-4" />
                   Lever le bannissement
                 </DropdownMenuItem>
@@ -220,8 +214,8 @@ export const UserActionsDropdown = ({
                 variant="destructive"
                 onClick={() => setConfirmAction('delete')}
               >
-                <Trash2 className="size-4" />
-                Supprimer
+                <Trash2 />
+                Supprimer l'utilisateur
               </DropdownMenuItem>
             </>
           )}

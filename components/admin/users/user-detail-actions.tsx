@@ -8,11 +8,19 @@
 
 'use client'
 
-import { Ban, Loader2, Pencil, ShieldCheck, Trash2, Unlock } from 'lucide-react'
+import {
+  Ban,
+  Loader2,
+  Pencil,
+  ShieldCheck,
+  ShieldOff,
+  Trash2,
+  Unlock,
+} from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
-import { STATUS_TONE_CLASSES } from '@/components/admin/ui/status-badge'
+import { ConfirmDialog } from '@/components/admin/ui/confirm-dialog'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -36,6 +44,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { RoleBadge } from '@/components/ui/role-badge'
 import {
   deleteUser,
   demoteAdmin,
@@ -43,7 +52,6 @@ import {
   updateUser,
 } from '@/lib/actions/users'
 import { VALIDATION_LIMITS } from '@/lib/config/constants'
-import { ROLE_META } from '@/lib/config/constants/admin-labels'
 import { ROUTES } from '@/lib/config/routes'
 import type { UserDetail } from '@/lib/types/user'
 import { cn } from '@/lib/utils/cn'
@@ -56,89 +64,66 @@ export const isUserBanned = (
   user: Pick<UserDetail, 'bannedAt' | 'bannedUntil'>,
 ): boolean => isActiveBan(user)
 
-// ─── Role Badge (clickable toggle) ──────────────────────────────────────────
+// ─── Role (badge + explicit change button) ───────────────────────────────────
 
 interface UserRoleBadgeProps {
   user: UserDetail
   isSuperAdmin: boolean
 }
 
+/** Shows the role; super admins also get a button that names the change. */
 export const UserRoleBadge = ({ user, isSuperAdmin }: UserRoleBadgeProps) => {
   const [isPending, startTransition] = useTransition()
   const [confirmOpen, setConfirmOpen] = useState(false)
 
   const isAdmin = user.role === Role.ADMIN
-  const isUserSuperAdmin = user.role === Role.SUPER_ADMIN
-  const canToggle = isSuperAdmin && !isUserSuperAdmin
+  const canToggle = isSuperAdmin && user.role !== Role.SUPER_ADMIN
+  const name = user.displayName || user.name
+  const actionLabel = isAdmin ? 'Retirer le rôle admin' : 'Promouvoir admin'
 
   const handleToggle = () => {
     startTransition(async () => {
       const result = isAdmin
         ? await demoteAdmin({ userId: user.id })
         : await promoteToAdmin({ userId: user.id })
+      setConfirmOpen(false)
       if (result.success) {
         toast.success(result.message)
       } else {
         toast.error(result.message ?? 'Une erreur est survenue.')
       }
-      setConfirmOpen(false)
     })
   }
 
-  const badge = (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors',
-        canToggle && 'cursor-pointer',
-        canToggle &&
-          !isPending &&
-          (isAdmin ? 'hover:bg-brand/20' : 'hover:bg-zinc-500/20'),
-        isPending && 'opacity-60',
-        STATUS_TONE_CLASSES[ROLE_META[user.role].tone],
-      )}
-    >
-      {isPending ? (
-        <Loader2 className="size-3 animate-spin" />
-      ) : isAdmin || isUserSuperAdmin ? (
-        <ShieldCheck className="size-3" />
-      ) : null}
-      {ROLE_META[user.role].label}
-    </span>
-  )
-
-  if (!canToggle) return badge
-
   return (
-    <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-      <AlertDialogTrigger asChild>
-        <button
-          type="button"
-          disabled={isPending}
-          aria-label={`Changer le rôle de ${user.name}`}
+    <>
+      <RoleBadge role={user.role} size="md" />
+      {canToggle && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-7 px-2 text-xs text-zinc-400 hover:text-white"
+          onClick={() => setConfirmOpen(true)}
         >
-          {badge}
-        </button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            {isAdmin ? 'Retirer le rôle admin' : 'Promouvoir admin'}
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            {isAdmin
-              ? `${user.name} perdra le rôle admin. Ses sessions seront invalidées.`
-              : `${user.name} sera promu au rôle d'admin. Ses sessions seront invalidées.`}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={isPending}>Annuler</AlertDialogCancel>
-          <AlertDialogAction onClick={handleToggle} disabled={isPending}>
-            {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
-            Confirmer
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+          {isAdmin ? <ShieldOff /> : <ShieldCheck />}
+          {actionLabel}
+        </Button>
+      )}
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title={`${actionLabel} ?`}
+        description={
+          isAdmin
+            ? `${name} perd l'accès à l'administration.`
+            : `${name} obtient l'accès à l'administration.`
+        }
+        consequences={['Ses sessions sont fermées : il devra se reconnecter.']}
+        confirmLabel={actionLabel}
+        onConfirm={handleToggle}
+        isPending={isPending}
+      />
+    </>
   )
 }
 

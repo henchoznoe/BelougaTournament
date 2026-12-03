@@ -8,7 +8,7 @@
 
 'use client'
 
-import { Plus, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { useMemo } from 'react'
 import { useClientPagination } from '@/components/admin/hooks/use-client-pagination'
 import { useListQuery } from '@/components/admin/hooks/use-list-query'
@@ -20,7 +20,6 @@ import { TournamentActionsDropdown } from '@/components/admin/tournaments/tourna
 import { TournamentStatusBadge } from '@/components/admin/tournaments/tournament-status-badge'
 import { AdminPagination } from '@/components/admin/ui/admin-pagination'
 import { PendingTableRow } from '@/components/admin/ui/pending-table-row'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { PendingLink as Link } from '@/components/ui/pending-link'
 import {
@@ -224,15 +223,6 @@ export const TournamentsList = ({ tournaments }: TournamentsListProps) => {
               <SelectItem value={TournamentStatus.ARCHIVED}>Archivé</SelectItem>
             </SelectContent>
           </Select>
-          <Button
-            asChild
-            className="gap-2 bg-blue-600 text-white hover:bg-blue-500"
-          >
-            <Link href={ROUTES.ADMIN_TOURNAMENT_NEW}>
-              <Plus className="size-4" />
-              Créer
-            </Link>
-          </Button>
         </div>
       </div>
 

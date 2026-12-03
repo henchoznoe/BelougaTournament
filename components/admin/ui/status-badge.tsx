@@ -13,7 +13,7 @@ import type {
 } from '@/lib/config/constants/admin-labels'
 import { cn } from '@/lib/utils/cn'
 
-export const STATUS_TONE_CLASSES: Record<StatusTone, string> = {
+const STATUS_TONE_CLASSES: Record<StatusTone, string> = {
   positive: 'bg-emerald-500/10 text-emerald-400',
   attention: 'bg-amber-500/10 text-amber-400',
   danger: 'bg-red-500/10 text-red-400',

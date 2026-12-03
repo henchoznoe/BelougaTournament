@@ -13,12 +13,18 @@ import { connection } from 'next/server'
 import { cache } from 'react'
 import { logger } from '@/lib/core/logger'
 import prisma from '@/lib/core/prisma'
+import { ADMIN_PAYMENT_HISTORY_SELECT } from '@/lib/services/admin-payment-select'
 import type {
   TeamItem,
   TournamentDetail,
   TournamentListItem,
   TournamentRegistrationItem,
 } from '@/lib/types/tournament'
+import {
+  ACTIVE_PAID_STATUSES,
+  HELD_PAYMENT_STATUSES,
+  type TournamentMoneyHolds,
+} from '@/lib/utils/tournament-guards'
 import { RegistrationStatus } from '@/prisma/generated/prisma/enums'
 
 /** Raw row shape returned by Prisma before post-processing (getRegistrations). */
@@ -189,6 +195,7 @@ export const getRegistrations = cache(
           createdAt: true,
           status: true,
           paymentStatus: true,
+          payments: ADMIN_PAYMENT_HISTORY_SELECT,
           user: {
             select: {
               id: true,
@@ -286,6 +293,34 @@ export const getTeams = cache(
       return rows as unknown as TeamItem[]
     } catch (error) {
       logger.error({ error }, 'Error fetching teams')
+      throw error
+    }
+  },
+)
+
+/** Counts the registrations that block going back to draft or deleting (admin tournament header). */
+export const getTournamentMoneyHolds = cache(
+  async (tournamentId: string): Promise<TournamentMoneyHolds> => {
+    await connection()
+
+    try {
+      const [paidCount, heldCount] = await Promise.all([
+        prisma.tournamentRegistration.count({
+          where: {
+            tournamentId,
+            paymentStatus: { in: [...ACTIVE_PAID_STATUSES] },
+          },
+        }),
+        prisma.tournamentRegistration.count({
+          where: {
+            tournamentId,
+            paymentStatus: { in: [...HELD_PAYMENT_STATUSES] },
+          },
+        }),
+      ])
+      return { paidCount, heldCount }
+    } catch (error) {
+      logger.error({ error }, 'Error counting tournament money holds')
       throw error
     }
   },

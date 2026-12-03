@@ -7,7 +7,10 @@
  * Copyright (c) 2026 Noé Henchoz
  */
 
-import type { UserSummary } from '@/lib/types/tournament-shared'
+import type {
+  AdminPaymentItem,
+  UserSummary,
+} from '@/lib/types/tournament-shared'
 import type {
   DonationType,
   FieldType,
@@ -89,6 +92,7 @@ export type TournamentRegistrationItem = {
   createdAt: Date
   status: RegistrationStatus
   paymentStatus: PaymentStatus
+  payments: AdminPaymentItem[]
   user: UserSummary
   team: {
     id: string

@@ -23,8 +23,7 @@ export const TournamentArchivedToast = () => {
     shownRef.current = true
 
     toast.warning('Ce tournoi est archivé.', {
-      description:
-        'Passez-le en brouillon ou publiez-le avant de pouvoir le modifier.',
+      description: 'Remettez-le en brouillon pour pouvoir le modifier.',
       duration: 6000,
     })
 

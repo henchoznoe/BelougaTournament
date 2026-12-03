@@ -6,10 +6,13 @@
  * Copyright (c) 2026 Noé Henchoz
  */
 
-import { Handshake } from 'lucide-react'
+import { Handshake, Plus } from 'lucide-react'
 import type { Metadata } from 'next'
 import { SponsorsList } from '@/components/admin/sponsors/sponsors-list'
 import { AdminContentLayout } from '@/components/admin/ui/admin-content-layout'
+import { Button } from '@/components/ui/button'
+import { PendingLink } from '@/components/ui/pending-link'
+import { ROUTES } from '@/lib/config/routes'
 import { getAllSponsors } from '@/lib/services/sponsors'
 
 export const metadata: Metadata = {
@@ -24,7 +27,15 @@ const AdminSponsorsPage = async () => {
       segments={[{ label: 'Sponsors' }]}
       icon={Handshake}
       title="Sponsors"
-      subtitle="Gérez les sponsors de la plateforme."
+      subtitle="Les sponsors actifs sont affichés sur le site public."
+      headerRight={
+        <Button asChild>
+          <PendingLink href={ROUTES.ADMIN_SPONSOR_NEW}>
+            <Plus />
+            Créer un sponsor
+          </PendingLink>
+        </Button>
+      }
     >
       <SponsorsList sponsors={sponsors} />
     </AdminContentLayout>

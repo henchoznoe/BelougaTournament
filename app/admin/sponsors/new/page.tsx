@@ -25,7 +25,7 @@ const AdminNewSponsorPage = async () => {
       ]}
       icon={Plus}
       title="Nouveau sponsor"
-      subtitle="Créez un nouveau sponsor sur la plateforme."
+      subtitle="Le sponsor apparaîtra sur le site public dès qu'il est actif."
     >
       <SponsorForm />
     </AdminContentLayout>

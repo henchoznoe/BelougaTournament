@@ -25,7 +25,7 @@ const AdminNewTournamentPage = async () => {
       ]}
       icon={Plus}
       title="Nouveau tournoi"
-      subtitle="Créez un nouveau tournoi sur la plateforme."
+      subtitle="Le tournoi est créé en brouillon : il reste invisible tant que vous ne le publiez pas."
     >
       <TournamentForm key="new" />
     </AdminContentLayout>

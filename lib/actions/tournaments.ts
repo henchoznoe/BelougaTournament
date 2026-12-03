@@ -13,6 +13,12 @@ import prisma from '@/lib/core/prisma'
 import type { ActionState } from '@/lib/types/actions'
 import { toNullable } from '@/lib/utils/formatting'
 import {
+  ACTIVE_PAID_STATUSES,
+  DELETE_BLOCKED_MESSAGE,
+  DRAFT_BLOCKED_MESSAGE,
+  HELD_PAYMENT_STATUSES,
+} from '@/lib/utils/tournament-guards'
+import {
   deleteTournamentSchema,
   tournamentSchema,
   updateTournamentSchema,
@@ -21,7 +27,6 @@ import {
 import {
   DonationType,
   type FieldType,
-  PaymentStatus,
   RefundPolicyType,
   RegistrationType,
   Role,
@@ -348,15 +353,11 @@ export const deleteTournament = authenticatedAction({
     const paidCount = await prisma.tournamentRegistration.count({
       where: {
         tournamentId: data.id,
-        paymentStatus: { in: [PaymentStatus.PAID, PaymentStatus.FORFEITED] },
+        paymentStatus: { in: [...HELD_PAYMENT_STATUSES] },
       },
     })
     if (paidCount > 0) {
-      return {
-        success: false,
-        message:
-          'Impossible de supprimer ce tournoi : il contient des paiements encaissés. Remboursez-les ou archivez le tournoi.',
-      }
+      return { success: false, message: DELETE_BLOCKED_MESSAGE }
     }
 
     await prisma.tournament.delete({ where: { id: data.id } })
@@ -372,6 +373,13 @@ export const deleteTournament = authenticatedAction({
 // Tournament status
 // ---------------------------------------------------------------------------
 
+/** Toast per target status: the toast repeats the action the admin clicked. */
+const STATUS_CHANGE_MESSAGES: Record<TournamentStatus, string> = {
+  [TournamentStatus.DRAFT]: 'Tournoi remis en brouillon.',
+  [TournamentStatus.PUBLISHED]: 'Tournoi publié.',
+  [TournamentStatus.ARCHIVED]: 'Tournoi archivé.',
+}
+
 /** Updates a tournament's status (DRAFT / PUBLISHED / ARCHIVED). */
 export const updateTournamentStatus = authenticatedAction({
   schema: updateTournamentStatusSchema,
@@ -382,15 +390,11 @@ export const updateTournamentStatus = authenticatedAction({
       const paidCount = await prisma.tournamentRegistration.count({
         where: {
           tournamentId: data.id,
-          paymentStatus: PaymentStatus.PAID,
+          paymentStatus: { in: [...ACTIVE_PAID_STATUSES] },
         },
       })
       if (paidCount > 0) {
-        return {
-          success: false,
-          message:
-            "Impossible de repasser en brouillon : des inscriptions payées existent. Remboursez-les d'abord.",
-        }
+        return { success: false, message: DRAFT_BLOCKED_MESSAGE }
       }
     }
 
@@ -399,9 +403,6 @@ export const updateTournamentStatus = authenticatedAction({
       data: { status: data.status },
     })
 
-    return {
-      success: true,
-      message: 'Le statut du tournoi a été mis à jour.',
-    }
+    return { success: true, message: STATUS_CHANGE_MESSAGES[data.status] }
   },
 })

@@ -80,6 +80,11 @@ export const SPONSOR_STATUS_META = {
 export const sponsorStatus = (enabled: boolean): StatusMeta =>
   enabled ? SPONSOR_STATUS_META.active : SPONSOR_STATUS_META.inactive
 
+export const teamCompletion = (isFull: boolean): StatusMeta =>
+  isFull
+    ? { label: 'Complète', tone: 'positive' }
+    : { label: 'Incomplète', tone: 'attention' }
+
 export const TOURNAMENT_FORMAT_LABELS: Record<TournamentFormat, string> = {
   [TournamentFormat.SOLO]: 'Solo',
   [TournamentFormat.TEAM]: 'Équipe',

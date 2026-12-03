@@ -117,10 +117,15 @@ describe('createSponsor', () => {
     })
   })
 
-  it('creates a sponsor and returns success', async () => {
+  it('creates a sponsor and returns its id so the form can open it', async () => {
+    mockSponsorCreate.mockResolvedValueOnce({ id: 'sponsor-new' })
     const result = await createSponsor(VALID_SPONSOR_INPUT)
 
-    expect(result).toEqual({ success: true, message: 'Le sponsor a été créé.' })
+    expect(result).toEqual({
+      success: true,
+      message: 'Le sponsor a été créé.',
+      data: { id: 'sponsor-new' },
+    })
     expect(mockSponsorCreate).toHaveBeenCalledWith({
       data: {
         name: 'Acme Corp',
