@@ -627,10 +627,8 @@ describe('getRegistrations', () => {
 
     expect(result).toEqual([MOCK_REGISTRATION])
     expect(mockRegistrationFindMany).toHaveBeenCalledWith({
-      where: {
-        tournamentId: 'tournament-1',
-        status: { in: ['PENDING', 'CONFIRMED'] },
-      },
+      // Cancelled and expired registrations are loaded too (history + refunds).
+      where: { tournamentId: 'tournament-1' },
       orderBy: { createdAt: 'desc' },
       select: {
         id: true,

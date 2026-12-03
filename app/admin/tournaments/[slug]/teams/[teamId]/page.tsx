@@ -25,6 +25,7 @@ import {
   getTournamentBySlug,
 } from '@/lib/services/tournaments-admin'
 import { pluralize } from '@/lib/utils/formatting'
+import { isActiveRegistration } from '@/lib/utils/registration-status'
 import { TournamentFormat } from '@/prisma/generated/prisma/enums'
 
 interface AdminTeamPageProps {
@@ -59,8 +60,10 @@ const AdminTeamPage = async ({ params }: AdminTeamPageProps) => {
   const { tournament, team } = data
   const registrations = await getRegistrations(tournament.id)
   const memberIds = new Set(team.members.map(member => member.user.id))
-  const memberRegistrations = registrations.filter(registration =>
-    memberIds.has(registration.user.id),
+  const memberRegistrations = registrations.filter(
+    registration =>
+      memberIds.has(registration.user.id) &&
+      isActiveRegistration(registration.status),
   )
   const teamsTabHref = ROUTES.ADMIN_TOURNAMENT_TAB(tournament.slug, 'teams')
 

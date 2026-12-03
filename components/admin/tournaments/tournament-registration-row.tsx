@@ -52,7 +52,9 @@ import type {
   TournamentFieldItem,
   TournamentRegistrationItem,
 } from '@/lib/types/tournament'
+import { cn } from '@/lib/utils/cn'
 import { formatCentimes, formatDate } from '@/lib/utils/formatting'
+import { isActiveRegistration } from '@/lib/utils/registration-status'
 import { parseFieldValues } from '@/lib/utils/tournament-helpers'
 import {
   PaymentStatus,
@@ -81,6 +83,7 @@ const RowActions = ({
   const [refundOpen, setRefundOpen] = useState(false)
 
   const isTeam = tournament.format === TournamentFormat.TEAM
+  const isActive = isActiveRegistration(registration.status)
   const canRefund =
     registration.paymentStatus === PaymentStatus.PAID ||
     registration.paymentStatus === PaymentStatus.FORFEITED
@@ -127,35 +130,39 @@ const RowActions = ({
               </Link>
             </DropdownMenuItem>
           )}
-          {(fields.length > 0 || isTeam) && (
+          {isActive && (fields.length > 0 || isTeam) && (
             <DropdownMenuSeparator className="bg-white/5" />
           )}
-          {fields.length > 0 && (
+          {isActive && fields.length > 0 && (
             <DropdownMenuItem onSelect={() => setEditFieldsOpen(true)}>
               <Pencil />
               Modifier les champs
             </DropdownMenuItem>
           )}
-          {isTeam && (
+          {isActive && isTeam && (
             <DropdownMenuItem onSelect={() => setChangeTeamOpen(true)}>
               <ArrowRightLeft />
               Changer d'équipe
             </DropdownMenuItem>
           )}
-          <DropdownMenuSeparator className="bg-white/5" />
+          {(canRefund || isActive) && (
+            <DropdownMenuSeparator className="bg-white/5" />
+          )}
           {canRefund && (
             <DropdownMenuItem onSelect={() => setRefundOpen(true)}>
               <RefreshCw />
               Rembourser
             </DropdownMenuItem>
           )}
-          <DropdownMenuItem
-            variant="destructive"
-            onSelect={() => setDeleteOpen(true)}
-          >
-            <Trash2 />
-            Annuler l'inscription
-          </DropdownMenuItem>
+          {isActive && (
+            <DropdownMenuItem
+              variant="destructive"
+              onSelect={() => setDeleteOpen(true)}
+            >
+              <Trash2 />
+              Annuler l'inscription
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
 
@@ -240,7 +247,14 @@ export const RegistrationRow = ({
 
   return (
     <>
-      <TableRow className="border-white/5">
+      <TableRow
+        className={cn(
+          'border-white/5',
+          // Cancelled and expired rows stay readable but step back; the menu keeps full contrast.
+          !isActiveRegistration(registration.status) &&
+            '[&>td:not(:last-child)]:opacity-60',
+        )}
+      >
         <TableCell className="w-8">
           {hasFieldValues && (
             <button

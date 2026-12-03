@@ -41,6 +41,7 @@ import type {
   TournamentFieldItem,
   TournamentRegistrationItem,
 } from '@/lib/types/tournament'
+import { isActiveRegistration } from '@/lib/utils/registration-status'
 import { parseFieldValues } from '@/lib/utils/tournament-helpers'
 import { FieldType, PaymentStatus } from '@/prisma/generated/prisma/enums'
 
@@ -326,7 +327,11 @@ export const RefundRegistrationDialog = ({
       open={open}
       onOpenChange={onOpenChange}
       title={`Rembourser ${displayName} ?`}
-      description="Les frais d'inscription sont remboursés via Stripe et l'inscription est annulée."
+      description={
+        isActiveRegistration(registration.status)
+          ? "Les frais d'inscription sont remboursés via Stripe et l'inscription est annulée."
+          : "Les frais d'inscription sont remboursés via Stripe. L'inscription reste annulée."
+      }
       consequences={[
         registration.team && 'Le joueur quitte son équipe.',
         "Le montant rendu est diminué des frais Stripe ; un éventuel don n'est pas remboursé.",

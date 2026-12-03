@@ -174,19 +174,17 @@ export const getTournamentById = cache(
   },
 )
 
-/** Fetches all registrations for a tournament (admin registrations tab). */
+/**
+ * Fetches every registration of a tournament, cancelled and expired ones included,
+ * so admins can review and refund them (admin registrations tab, newest first).
+ */
 export const getRegistrations = cache(
   async (tournamentId: string): Promise<TournamentRegistrationItem[]> => {
     await connection()
 
     try {
       const rows = (await prisma.tournamentRegistration.findMany({
-        where: {
-          tournamentId,
-          status: {
-            in: [RegistrationStatus.PENDING, RegistrationStatus.CONFIRMED],
-          },
-        },
+        where: { tournamentId },
         orderBy: { createdAt: 'desc' },
         select: {
           id: true,
