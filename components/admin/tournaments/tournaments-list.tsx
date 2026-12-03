@@ -39,6 +39,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { ADMIN_PAGE_SIZES } from '@/lib/config/constants'
+import { TOURNAMENT_FORMAT_LABELS } from '@/lib/config/constants/admin-labels'
 import { ROUTES } from '@/lib/config/routes'
 import type { TournamentListItem } from '@/lib/types/tournament'
 import {
@@ -62,11 +63,6 @@ const SORT_KEYS = [
 ] as const
 
 const PAGE_SIZE = ADMIN_PAGE_SIZES.TOURNAMENTS
-
-const FORMAT_LABELS = {
-  [TournamentFormat.SOLO]: 'Solo',
-  [TournamentFormat.TEAM]: 'Équipe',
-} as const
 
 type StatusFilter = 'all' | TournamentStatus
 
@@ -105,8 +101,8 @@ const compareValues = (
     case 'title':
       return a.title.localeCompare(b.title)
     case 'format': {
-      const aLabel = FORMAT_LABELS[a.format]
-      const bLabel = FORMAT_LABELS[b.format]
+      const aLabel = TOURNAMENT_FORMAT_LABELS[a.format]
+      const bLabel = TOURNAMENT_FORMAT_LABELS[b.format]
       return aLabel.localeCompare(bLabel)
     }
     case 'registrationType': {
@@ -362,7 +358,7 @@ export const TournamentsList = ({ tournaments }: TournamentsListProps) => {
                   {/* Format */}
                   <TableCell className="hidden whitespace-nowrap sm:table-cell">
                     <span className="text-xs text-zinc-400">
-                      {FORMAT_LABELS[tournament.format]}
+                      {TOURNAMENT_FORMAT_LABELS[tournament.format]}
                       {tournament.format === TournamentFormat.TEAM &&
                         ` (${tournament.teamSize.toString()})`}
                     </span>

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { TournamentImageGallery } from '@/components/admin/tournaments/detail/tournament-image-gallery'
 import { RichText } from '@/components/ui/rich-text'
+import { FIELD_TYPE_LABELS } from '@/lib/config/constants/admin-labels'
 import type { TournamentDetail as TournamentDetailType } from '@/lib/types/tournament'
 import { TournamentStatus } from '@/prisma/generated/prisma/enums'
 
@@ -85,7 +86,7 @@ export const TournamentOverviewSections = ({
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="rounded bg-white/5 px-2 py-0.5 text-[10px] font-semibold text-zinc-400">
-                    {field.type}
+                    {FIELD_TYPE_LABELS[field.type]}
                   </span>
                   {field.required && (
                     <span className="rounded bg-red-500/10 px-2 py-0.5 text-[10px] font-semibold text-red-400">

@@ -12,6 +12,7 @@ import { Loader2, Pencil, Trash2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
+import { STATUS_TONE_CLASSES } from '@/components/admin/ui/status-badge'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,10 +30,7 @@ import {
   deleteTournament,
   updateTournamentStatus,
 } from '@/lib/actions/tournaments'
-import {
-  TOURNAMENT_STATUS_LABELS,
-  TOURNAMENT_STATUS_STYLES,
-} from '@/lib/config/constants'
+import { TOURNAMENT_STATUS_META } from '@/lib/config/constants/admin-labels'
 import { ROUTES } from '@/lib/config/routes'
 import type { TournamentDetail } from '@/lib/types/tournament'
 import { cn } from '@/lib/utils/cn'
@@ -127,10 +125,10 @@ export const TournamentStatusControl = ({
       <span
         className={cn(
           'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold',
-          TOURNAMENT_STATUS_STYLES[tournament.status],
+          STATUS_TONE_CLASSES[TOURNAMENT_STATUS_META[tournament.status].tone],
         )}
       >
-        {TOURNAMENT_STATUS_LABELS[tournament.status]}
+        {TOURNAMENT_STATUS_META[tournament.status].label}
       </span>
     )
   }
@@ -147,12 +145,14 @@ export const TournamentStatusControl = ({
             className={cn(
               'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors',
               'cursor-pointer disabled:opacity-60',
-              TOURNAMENT_STATUS_STYLES[tournament.status],
+              STATUS_TONE_CLASSES[
+                TOURNAMENT_STATUS_META[tournament.status].tone
+              ],
               'hover:opacity-80',
             )}
           >
             {isPending ? <Loader2 className="size-3 animate-spin" /> : null}
-            {TOURNAMENT_STATUS_LABELS[tournament.status]}
+            {TOURNAMENT_STATUS_META[tournament.status].label}
           </button>
         </AlertDialogTrigger>
         <AlertDialogContent>
@@ -160,10 +160,10 @@ export const TournamentStatusControl = ({
             <AlertDialogTitle>{selectedTransition?.label}</AlertDialogTitle>
             <AlertDialogDescription>
               Passer le tournoi de «{'\u00a0'}
-              {TOURNAMENT_STATUS_LABELS[tournament.status]}
+              {TOURNAMENT_STATUS_META[tournament.status].label}
               {'\u00a0'}» à «{'\u00a0'}
               {selectedTransition
-                ? TOURNAMENT_STATUS_LABELS[selectedTransition.target]
+                ? TOURNAMENT_STATUS_META[selectedTransition.target].label
                 : ''}
               {'\u00a0'}» ?{getWarningMessage()}
             </AlertDialogDescription>
@@ -198,7 +198,9 @@ export const TournamentStatusControl = ({
               'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors',
               'cursor-pointer disabled:opacity-60',
               transition === transitions[0]
-                ? TOURNAMENT_STATUS_STYLES[tournament.status]
+                ? STATUS_TONE_CLASSES[
+                    TOURNAMENT_STATUS_META[tournament.status].tone
+                  ]
                 : 'bg-white/5 text-zinc-400 hover:bg-white/10',
               'hover:opacity-80',
             )}
@@ -207,7 +209,7 @@ export const TournamentStatusControl = ({
               <Loader2 className="size-3 animate-spin" />
             ) : null}
             {transition === transitions[0]
-              ? TOURNAMENT_STATUS_LABELS[tournament.status]
+              ? TOURNAMENT_STATUS_META[tournament.status].label
               : transition.label}
           </button>
         ))}
@@ -218,10 +220,10 @@ export const TournamentStatusControl = ({
             <AlertDialogTitle>{selectedTransition?.label}</AlertDialogTitle>
             <AlertDialogDescription>
               Passer le tournoi de «{'\u00a0'}
-              {TOURNAMENT_STATUS_LABELS[tournament.status]}
+              {TOURNAMENT_STATUS_META[tournament.status].label}
               {'\u00a0'}» à «{'\u00a0'}
               {selectedTransition
-                ? TOURNAMENT_STATUS_LABELS[selectedTransition.target]
+                ? TOURNAMENT_STATUS_META[selectedTransition.target].label
                 : ''}
               {'\u00a0'}» ?{getWarningMessage()}
             </AlertDialogDescription>

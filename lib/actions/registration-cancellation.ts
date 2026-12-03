@@ -18,7 +18,21 @@ type PrismaTransaction = Parameters<
   Parameters<typeof prisma.$transaction>[0]
 >[0]
 
+/**
+ * How a paid registration leaves the tournament.
+ * - `refund`: the fee goes back to the player (REFUNDED).
+ * - `cancel` / `forfeit`: no refund. A fee that was actually paid is kept and
+ *   recorded as FORFEITED ("Non remboursé"), whoever cancelled (player, admin,
+ *   kick, dissolve, ban), so kept fees are never left looking like active "PAID".
+ */
 type RegistrationResolution = 'cancel' | 'refund' | 'forfeit'
+
+/** Prisma `payments` include that loads the record `cancelOrDeleteRegistration` updates. */
+export const LATEST_PAYMENT_SELECT = {
+  orderBy: { createdAt: 'desc' },
+  take: 1,
+  select: { id: true, amount: true, stripeFee: true, donationAmount: true },
+} as const
 
 interface LatestPaymentRecord {
   id: string
@@ -31,14 +45,15 @@ const resolveRegistrationPaymentStatus = (
   previousPaymentStatus: PaymentStatus,
   resolution: RegistrationResolution,
 ): PaymentStatus => {
-  switch (resolution) {
-    case 'refund':
-      return PaymentStatus.REFUNDED
-    case 'forfeit':
-      return PaymentStatus.FORFEITED
-    default:
-      return previousPaymentStatus
+  if (resolution === 'refund') return PaymentStatus.REFUNDED
+  if (
+    resolution === 'forfeit' ||
+    previousPaymentStatus === PaymentStatus.PAID
+  ) {
+    return PaymentStatus.FORFEITED
   }
+  // Unpaid, pending or failed checkouts keep their status: no money was taken.
+  return previousPaymentStatus
 }
 
 /** Cancels a paid registration or deletes a free one, updating the latest payment when needed. */
@@ -113,7 +128,7 @@ export const cancelOrDeleteRegistration = async ({
     })
   }
 
-  if (resolution === 'forfeit') {
+  if (paymentStatus === PaymentStatus.FORFEITED) {
     await tx.payment.update({
       where: { id: latestPayment.id },
       data: { status: PaymentStatus.FORFEITED },

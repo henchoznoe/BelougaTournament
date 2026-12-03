@@ -143,7 +143,7 @@ export const BanDialog = ({ user, open, onOpenChange }: BanDialogProps) => {
           </DialogTitle>
           <DialogDescription>
             {isBanned
-              ? 'Ce joueur est actuellement banni. Vous pouvez lever le bannissement ou le modifier.'
+              ? 'Cet utilisateur est actuellement banni. Vous pouvez lever le bannissement ou le modifier.'
               : 'Définissez la durée et la raison du bannissement. Les inscriptions actives aux tournois futurs seront annulées et remboursées si éligibles.'}
           </DialogDescription>
         </DialogHeader>

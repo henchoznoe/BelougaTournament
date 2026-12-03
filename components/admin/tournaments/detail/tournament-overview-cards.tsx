@@ -29,12 +29,18 @@ import {
 } from 'lucide-react'
 import { useMemo } from 'react'
 import { DAY_IN_MS, TOORNAMENT_ID_DISPLAY_LENGTH } from '@/lib/config/constants'
+import {
+  REFUND_POLICY_LABELS,
+  REGISTRATION_TYPE_LABELS,
+  TOURNAMENT_FORMAT_LABELS,
+} from '@/lib/config/constants/admin-labels'
 import type { TournamentDetail as TournamentDetailType } from '@/lib/types/tournament'
 import { cn } from '@/lib/utils/cn'
 import {
   calculateStripeNetAmount,
   formatCentimes,
   formatDateTime,
+  pluralize,
 } from '@/lib/utils/formatting'
 import {
   DonationType,
@@ -42,23 +48,6 @@ import {
   RegistrationType,
   TournamentFormat,
 } from '@/prisma/generated/prisma/enums'
-
-// ─── Constants ───────────────────────────────────────────────────────────────
-
-const FORMAT_LABELS: Record<TournamentFormat, string> = {
-  [TournamentFormat.SOLO]: 'Solo',
-  [TournamentFormat.TEAM]: 'Équipe',
-} as const
-
-const REGISTRATION_TYPE_LABELS: Record<RegistrationType, string> = {
-  [RegistrationType.FREE]: 'Gratuit',
-  [RegistrationType.PAID]: 'Payant',
-} as const
-
-const REFUND_POLICY_LABELS: Record<RefundPolicyType, string> = {
-  [RefundPolicyType.NONE]: 'Aucun remboursement',
-  [RefundPolicyType.BEFORE_DEADLINE]: 'Avant délai',
-} as const
 
 // ─── DateRow helper ───────────────────────────────────────────────────────────
 
@@ -160,8 +149,8 @@ export const TournamentOverviewCards = ({
             </dt>
             <dd className="text-right font-medium text-white">
               {isTeam
-                ? `${FORMAT_LABELS[tournament.format]} (${tournament.teamSize}v${tournament.teamSize})`
-                : FORMAT_LABELS[tournament.format]}
+                ? `${TOURNAMENT_FORMAT_LABELS[tournament.format]} (${tournament.teamSize}v${tournament.teamSize})`
+                : TOURNAMENT_FORMAT_LABELS[tournament.format]}
             </dd>
           </div>
           <div className="flex items-start justify-between gap-2">
@@ -241,26 +230,18 @@ export const TournamentOverviewCards = ({
           <div className="flex items-start justify-between gap-2">
             <dt className="flex items-center gap-2 text-zinc-500">
               <CreditCard className="size-3.5" />
-              Inscription
+              Frais d'inscription
             </dt>
-            <dd className="flex flex-wrap items-center justify-end gap-1">
-              <span
-                className={cn(
-                  'inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold',
-                  isPaid
-                    ? 'bg-amber-500/10 text-amber-400'
-                    : 'bg-emerald-500/10 text-emerald-400',
-                )}
-              >
-                {isPaid &&
-                tournament.entryFeeAmount &&
-                tournament.entryFeeCurrency
-                  ? `${formatCentimes(tournament.entryFeeAmount, tournament.entryFeeCurrency)}`
-                  : REGISTRATION_TYPE_LABELS[tournament.registrationType]}
-              </span>
+            <dd className="text-right tabular-nums text-zinc-300">
+              {isPaid && tournament.entryFeeAmount
+                ? formatCentimes(
+                    tournament.entryFeeAmount,
+                    tournament.entryFeeCurrency ?? 'CHF',
+                  )
+                : REGISTRATION_TYPE_LABELS[tournament.registrationType]}
               {isPaid && tournament.entryFeeAmount && (
-                <span className="inline-flex items-center rounded-full bg-zinc-500/10 px-2 py-0.5 text-[10px] font-semibold text-zinc-400">
-                  {`${formatCentimes(calculateStripeNetAmount(tournament.entryFeeAmount), tournament.entryFeeCurrency ?? 'CHF')} net`}
+                <span className="block text-xs text-zinc-500">
+                  {`${formatCentimes(calculateStripeNetAmount(tournament.entryFeeAmount), tournament.entryFeeCurrency ?? 'CHF')} après frais Stripe`}
                 </span>
               )}
             </dd>
@@ -272,14 +253,11 @@ export const TournamentOverviewCards = ({
                 Remboursement
               </dt>
               <dd className="text-right text-zinc-300">
-                {REFUND_POLICY_LABELS[tournament.refundPolicyType]}
                 {tournament.refundPolicyType ===
                   RefundPolicyType.BEFORE_DEADLINE &&
-                  tournament.refundDeadlineDays && (
-                    <span className="ml-1 text-zinc-500">
-                      ({tournament.refundDeadlineDays}j)
-                    </span>
-                  )}
+                tournament.refundDeadlineDays
+                  ? `Jusqu'à ${tournament.refundDeadlineDays} jour${pluralize(tournament.refundDeadlineDays)} avant le début`
+                  : REFUND_POLICY_LABELS[tournament.refundPolicyType]}
               </dd>
             </div>
           )}
@@ -289,25 +267,16 @@ export const TournamentOverviewCards = ({
                 <HandHeart className="size-3.5" />
                 Don optionnel
               </dt>
-              <dd className="text-right">
-                {tournament.donationEnabled ? (
-                  <span className="inline-flex items-center rounded-full bg-violet-500/10 px-2 py-0.5 text-[10px] font-semibold text-violet-400">
-                    {tournament.donationType === DonationType.FIXED &&
-                    tournament.donationFixedAmount
-                      ? formatCentimes(
-                          tournament.donationFixedAmount,
-                          tournament.entryFeeCurrency ?? 'CHF',
-                        )
-                      : tournament.donationType === DonationType.FREE &&
-                          tournament.donationMinAmount
-                        ? `Libre (min. ${formatCentimes(tournament.donationMinAmount, tournament.entryFeeCurrency ?? 'CHF')})`
-                        : 'Activé'}
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center rounded-full bg-zinc-500/10 px-2 py-0.5 text-[10px] font-semibold text-zinc-400">
-                    Désactivé
-                  </span>
-                )}
+              <dd className="text-right tabular-nums text-zinc-300">
+                {!tournament.donationEnabled
+                  ? 'Non proposé'
+                  : tournament.donationType === DonationType.FIXED &&
+                      tournament.donationFixedAmount
+                    ? `Montant fixe : ${formatCentimes(tournament.donationFixedAmount, tournament.entryFeeCurrency ?? 'CHF')}`
+                    : tournament.donationType === DonationType.FREE &&
+                        tournament.donationMinAmount
+                      ? `Montant libre (min. ${formatCentimes(tournament.donationMinAmount, tournament.entryFeeCurrency ?? 'CHF')})`
+                      : 'Montant libre'}
               </dd>
             </div>
           )}
@@ -317,17 +286,10 @@ export const TournamentOverviewCards = ({
                 <ImageIcon className="size-3.5" />
                 Logo d'équipe
               </dt>
-              <dd className="text-right">
-                <span
-                  className={cn(
-                    'inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold',
-                    tournament.teamLogoEnabled
-                      ? 'bg-emerald-500/10 text-emerald-400'
-                      : 'bg-zinc-500/10 text-zinc-400',
-                  )}
-                >
-                  {tournament.teamLogoEnabled ? 'Activé' : 'Désactivé'}
-                </span>
+              <dd className="text-right text-zinc-300">
+                {tournament.teamLogoEnabled
+                  ? 'Les capitaines peuvent en importer un'
+                  : 'Non autorisé'}
               </dd>
             </div>
           )}

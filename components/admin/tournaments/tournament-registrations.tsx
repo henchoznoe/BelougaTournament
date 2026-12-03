@@ -29,6 +29,10 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { ADMIN_PAGE_SIZES } from '@/lib/config/constants'
+import {
+  PAYMENT_STATUS_META,
+  REGISTRATION_STATUS_META,
+} from '@/lib/config/constants/admin-labels'
 import type {
   TeamItem,
   TournamentDetail,
@@ -45,6 +49,16 @@ import {
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 const PAGE_SIZE = ADMIN_PAGE_SIZES.REGISTRATIONS
+
+// This tab lists active registrations, so only offer filters that can match one.
+const ACTIVE_REGISTRATION_STATUSES = [
+  RegistrationStatus.PENDING,
+  RegistrationStatus.CONFIRMED,
+] as const
+const ACTIVE_PAYMENT_STATUSES = [
+  PaymentStatus.PAID,
+  PaymentStatus.PENDING,
+] as const
 
 // ─── Main Component ──────────────────────────────────────────────────────────
 
@@ -156,13 +170,12 @@ export const TournamentRegistrations = ({
               <SelectValue placeholder="Statut" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Tous</SelectItem>
-              <SelectItem value={RegistrationStatus.PENDING}>
-                En attente
-              </SelectItem>
-              <SelectItem value={RegistrationStatus.CONFIRMED}>
-                Confirmé
-              </SelectItem>
+              <SelectItem value="all">Tous les statuts</SelectItem>
+              {ACTIVE_REGISTRATION_STATUSES.map(status => (
+                <SelectItem key={status} value={status}>
+                  {REGISTRATION_STATUS_META[status].label}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
           {isPaid && (
@@ -171,15 +184,12 @@ export const TournamentRegistrations = ({
                 <SelectValue placeholder="Paiement" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Tous</SelectItem>
-                <SelectItem value={PaymentStatus.PAID}>Payé</SelectItem>
-                <SelectItem value={PaymentStatus.PENDING}>
-                  En attente
-                </SelectItem>
-                <SelectItem value={PaymentStatus.REFUNDED}>
-                  Remboursé
-                </SelectItem>
-                <SelectItem value={PaymentStatus.FORFEITED}>Donné</SelectItem>
+                <SelectItem value="all">Tous les paiements</SelectItem>
+                {ACTIVE_PAYMENT_STATUSES.map(status => (
+                  <SelectItem key={status} value={status}>
+                    {PAYMENT_STATUS_META[status].label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           )}

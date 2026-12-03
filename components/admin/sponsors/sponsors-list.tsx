@@ -19,6 +19,7 @@ import {
 import { SponsorActionsDropdown } from '@/components/admin/sponsors/sponsor-actions-dropdown'
 import { AdminPagination } from '@/components/admin/ui/admin-pagination'
 import { PendingTableRow } from '@/components/admin/ui/pending-table-row'
+import { StatusBadge } from '@/components/admin/ui/status-badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { PendingLink as Link } from '@/components/ui/pending-link'
@@ -38,8 +39,11 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { ADMIN_PAGE_SIZES } from '@/lib/config/constants'
+import {
+  SPONSOR_STATUS_META,
+  sponsorStatus,
+} from '@/lib/config/constants/admin-labels'
 import { ROUTES } from '@/lib/config/routes'
-import { cn } from '@/lib/utils/cn'
 import { formatShortDate, pluralize } from '@/lib/utils/formatting'
 import type { Sponsor } from '@/prisma/generated/prisma/client'
 
@@ -150,8 +154,12 @@ export const SponsorsList = ({ sponsors }: SponsorsListProps) => {
             </SelectTrigger>
             <SelectContent className="border-white/10 bg-zinc-950">
               <SelectItem value="all">Tous</SelectItem>
-              <SelectItem value="enabled">Activé</SelectItem>
-              <SelectItem value="disabled">Désactivé</SelectItem>
+              <SelectItem value="enabled">
+                {SPONSOR_STATUS_META.active.label}
+              </SelectItem>
+              <SelectItem value="disabled">
+                {SPONSOR_STATUS_META.inactive.label}
+              </SelectItem>
             </SelectContent>
           </Select>
           <Button
@@ -244,7 +252,7 @@ export const SponsorsList = ({ sponsors }: SponsorsListProps) => {
                       {sponsor.name}
                     </Link>
                     <p className="mt-1 text-xs text-zinc-400 md:hidden">
-                      {sponsor.enabled ? 'Activé' : 'Désactivé'} ·{' '}
+                      {sponsorStatus(sponsor.enabled).label} ·{' '}
                       {formatShortDate(sponsor.supportedSince)}
                     </p>
                   </TableCell>
@@ -267,16 +275,7 @@ export const SponsorsList = ({ sponsors }: SponsorsListProps) => {
                     {formatShortDate(sponsor.supportedSince)}
                   </TableCell>
                   <TableCell className="hidden md:table-cell">
-                    <span
-                      className={cn(
-                        'rounded-full px-2 py-0.5 text-[10px] font-medium',
-                        sponsor.enabled
-                          ? 'bg-emerald-500/10 text-emerald-400'
-                          : 'bg-zinc-500/10 text-zinc-400',
-                      )}
-                    >
-                      {sponsor.enabled ? 'Activé' : 'Désactivé'}
-                    </span>
+                    <StatusBadge meta={sponsorStatus(sponsor.enabled)} />
                   </TableCell>
                   <TableCell>
                     <SponsorActionsDropdown sponsor={sponsor} />

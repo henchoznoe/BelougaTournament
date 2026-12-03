@@ -21,6 +21,7 @@ import {
 } from 'lucide-react'
 import Image from 'next/image'
 import { useMemo } from 'react'
+import { StatusBadge } from '@/components/admin/ui/status-badge'
 import { PendingLink as Link } from '@/components/ui/pending-link'
 import {
   Table,
@@ -30,6 +31,11 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import {
+  PAYMENT_STATUS_META,
+  REGISTRATION_STATUS_META,
+  TOURNAMENT_FORMAT_LABELS,
+} from '@/lib/config/constants/admin-labels'
 import { ROUTES } from '@/lib/config/routes'
 import type { UserDetail as UserDetailType } from '@/lib/types/user'
 import { cn } from '@/lib/utils/cn'
@@ -39,55 +45,7 @@ import {
   formatDateTime,
 } from '@/lib/utils/formatting'
 import { summarizeKeptPayments } from '@/lib/utils/payment-summary'
-import {
-  PaymentStatus,
-  RegistrationStatus,
-  TournamentFormat,
-} from '@/prisma/generated/prisma/enums'
 import { isUserBanned } from './user-detail-actions'
-
-// ─── Constants ───────────────────────────────────────────────────────────────
-
-const REGISTRATION_STATUS_LABELS: Record<RegistrationStatus, string> = {
-  [RegistrationStatus.PENDING]: 'En attente',
-  [RegistrationStatus.CONFIRMED]: 'Confirmée',
-  [RegistrationStatus.CANCELLED]: 'Annulée',
-  [RegistrationStatus.EXPIRED]: 'Expirée',
-} as const
-
-const REGISTRATION_STATUS_STYLES: Record<RegistrationStatus, string> = {
-  [RegistrationStatus.PENDING]: 'bg-amber-500/10 text-amber-400',
-  [RegistrationStatus.CONFIRMED]: 'bg-emerald-500/10 text-emerald-400',
-  [RegistrationStatus.CANCELLED]: 'bg-red-500/10 text-red-400',
-  [RegistrationStatus.EXPIRED]: 'bg-zinc-500/10 text-zinc-400',
-} as const
-
-const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
-  [PaymentStatus.NOT_REQUIRED]: 'Non requis',
-  [PaymentStatus.UNPAID]: 'Non payé',
-  [PaymentStatus.PENDING]: 'En attente',
-  [PaymentStatus.PAID]: 'Payé',
-  [PaymentStatus.FAILED]: 'Échoué',
-  [PaymentStatus.REFUNDED]: 'Remboursé',
-  [PaymentStatus.CANCELLED]: 'Annulé',
-  [PaymentStatus.FORFEITED]: 'Donné',
-} as const
-
-const PAYMENT_STATUS_STYLES: Record<PaymentStatus, string> = {
-  [PaymentStatus.NOT_REQUIRED]: 'bg-zinc-500/10 text-zinc-400',
-  [PaymentStatus.UNPAID]: 'bg-amber-500/10 text-amber-400',
-  [PaymentStatus.PENDING]: 'bg-amber-500/10 text-amber-400',
-  [PaymentStatus.PAID]: 'bg-emerald-500/10 text-emerald-400',
-  [PaymentStatus.FAILED]: 'bg-red-500/10 text-red-400',
-  [PaymentStatus.REFUNDED]: 'bg-blue-500/10 text-blue-400',
-  [PaymentStatus.CANCELLED]: 'bg-zinc-500/10 text-zinc-400',
-  [PaymentStatus.FORFEITED]: 'bg-orange-500/10 text-orange-400',
-} as const
-
-const FORMAT_LABELS: Record<TournamentFormat, string> = {
-  [TournamentFormat.SOLO]: 'Solo',
-  [TournamentFormat.TEAM]: 'Équipe',
-} as const
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -121,7 +79,7 @@ const StatsSummary = ({ user }: StatsSummaryProps) => {
     },
     {
       icon: CreditCard,
-      label: 'Déboursé',
+      label: 'Total payé',
       value:
         stats.totalPaid > 0
           ? stats.currencies
@@ -208,27 +166,14 @@ const RegistrationsTable = ({ user }: RegistrationsTableProps) => {
                   </Link>
                 </TableCell>
                 <TableCell className="hidden text-sm text-zinc-400 sm:table-cell">
-                  {reg.team?.name ?? FORMAT_LABELS[reg.tournament.format]}
+                  {reg.team?.name ??
+                    TOURNAMENT_FORMAT_LABELS[reg.tournament.format]}
                 </TableCell>
                 <TableCell>
-                  <span
-                    className={cn(
-                      'inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold',
-                      REGISTRATION_STATUS_STYLES[reg.status],
-                    )}
-                  >
-                    {REGISTRATION_STATUS_LABELS[reg.status]}
-                  </span>
+                  <StatusBadge meta={REGISTRATION_STATUS_META[reg.status]} />
                 </TableCell>
                 <TableCell>
-                  <span
-                    className={cn(
-                      'inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold',
-                      PAYMENT_STATUS_STYLES[reg.paymentStatus],
-                    )}
-                  >
-                    {PAYMENT_STATUS_LABELS[reg.paymentStatus]}
-                  </span>
+                  <StatusBadge meta={PAYMENT_STATUS_META[reg.paymentStatus]} />
                 </TableCell>
                 <TableCell className="hidden text-sm text-zinc-400 md:table-cell">
                   {reg.entryFeeAmountSnapshot && reg.entryFeeCurrencySnapshot

@@ -343,18 +343,19 @@ export const deleteTournament = authenticatedAction({
   schema: deleteTournamentSchema,
   role: Role.ADMIN,
   handler: async (data): Promise<ActionState> => {
-    // Prevent deletion if there are active (PAID) payments — refund them first
+    // Deleting cascades to payments. Block it while the tournament still holds money
+    // (fees paid, or kept without refund) so no financial record is lost.
     const paidCount = await prisma.tournamentRegistration.count({
       where: {
         tournamentId: data.id,
-        paymentStatus: PaymentStatus.PAID,
+        paymentStatus: { in: [PaymentStatus.PAID, PaymentStatus.FORFEITED] },
       },
     })
     if (paidCount > 0) {
       return {
         success: false,
         message:
-          "Impossible de supprimer ce tournoi : des inscriptions payées existent. Remboursez-les d'abord.",
+          'Impossible de supprimer ce tournoi : il contient des paiements encaissés. Remboursez-les ou archivez le tournoi.',
       }
     }
 

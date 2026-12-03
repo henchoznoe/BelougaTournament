@@ -24,6 +24,7 @@ import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
+import { StatusBadge } from '@/components/admin/ui/status-badge'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -38,6 +39,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { PendingLink as Link } from '@/components/ui/pending-link'
 import { deleteSponsor, toggleSponsorStatus } from '@/lib/actions/sponsors'
+import { sponsorStatus } from '@/lib/config/constants/admin-labels'
 import { ROUTES } from '@/lib/config/routes'
 import { cn } from '@/lib/utils/cn'
 import { formatDate } from '@/lib/utils/formatting'
@@ -265,16 +267,7 @@ export const SponsorDetail = ({ sponsor }: SponsorDetailProps) => {
                 Statut
               </dt>
               <dd>
-                <span
-                  className={cn(
-                    'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold',
-                    sponsor.enabled
-                      ? 'bg-emerald-500/10 text-emerald-400'
-                      : 'bg-zinc-500/10 text-zinc-400',
-                  )}
-                >
-                  {sponsor.enabled ? 'Actif' : 'Inactif'}
-                </span>
+                <StatusBadge meta={sponsorStatus(sponsor.enabled)} size="md" />
               </dd>
             </div>
           </dl>

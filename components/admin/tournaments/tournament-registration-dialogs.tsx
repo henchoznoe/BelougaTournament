@@ -11,16 +11,7 @@
 import { Loader2 } from 'lucide-react'
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import { ConfirmDialog } from '@/components/admin/ui/confirm-dialog'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -282,35 +273,24 @@ export const DeleteRegistrationDialog = ({
     })
   }
 
+  const isPaid = registration.paymentStatus === PaymentStatus.PAID
+
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            Supprimer l'inscription de {displayName} ?
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            Cette action supprimera l'inscription.
-            {registration.team && ' Le joueur sera retiré de son équipe.'}
-            {registration.paymentStatus === PaymentStatus.PAID && (
-              <>
-                {' '}
-                <span className="font-semibold text-amber-400">
-                  Attention : le paiement ne sera pas automatiquement remboursé.
-                </span>
-              </>
-            )}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={isPending}>Annuler</AlertDialogCancel>
-          <AlertDialogAction onClick={handleDelete} disabled={isPending}>
-            {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
-            Supprimer
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      tone="danger"
+      title={`Annuler l'inscription de ${displayName} ?`}
+      description="Le joueur ne participe plus au tournoi."
+      consequences={[
+        registration.team && 'Il quitte son équipe.',
+        isPaid &&
+          "Ses frais d'inscription ne sont pas remboursés : l'inscription passe en « Non remboursé ». Pour les rendre, utilisez plutôt « Rembourser ».",
+      ]}
+      confirmLabel="Annuler l'inscription"
+      onConfirm={handleDelete}
+      isPending={isPending}
+    />
   )
 }
 
@@ -346,24 +326,19 @@ export const RefundRegistrationDialog = ({
   }
 
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Rembourser {displayName} ?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Un remboursement Stripe sera initié pour cette inscription. Le
-            joueur sera désinscrit et retiré de son équipe le cas échéant.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={isPending}>Annuler</AlertDialogCancel>
-          <AlertDialogAction onClick={handleRefund} disabled={isPending}>
-            {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
-            Rembourser
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={`Rembourser ${displayName} ?`}
+      description="Les frais d'inscription sont remboursés via Stripe et l'inscription est annulée."
+      consequences={[
+        registration.team && 'Le joueur quitte son équipe.',
+        "Le montant rendu est diminué des frais Stripe ; un éventuel don n'est pas remboursé.",
+      ]}
+      confirmLabel="Rembourser"
+      onConfirm={handleRefund}
+      isPending={isPending}
+    />
   )
 }
 

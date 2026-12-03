@@ -39,6 +39,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { ADMIN_PAGE_SIZES } from '@/lib/config/constants'
+import { ROLE_META } from '@/lib/config/constants/admin-labels'
 import { ROUTES } from '@/lib/config/routes'
 import type { UserRow } from '@/lib/types/user'
 import {
@@ -166,7 +167,6 @@ export const UsersList = ({ users, viewerIsSuperAdmin }: UsersListProps) => {
 
   const superAdminCount = users.filter(t => t.role === Role.SUPER_ADMIN).length
   const adminCount = users.filter(t => t.role === Role.ADMIN).length
-  const userCount = users.filter(t => t.role === Role.USER).length
   const bannedCount = users.filter(isRowBanned).length
 
   return (
@@ -188,13 +188,15 @@ export const UsersList = ({ users, viewerIsSuperAdmin }: UsersListProps) => {
               aria-label="Filtrer par rôle"
               className="w-28 border-white/10 bg-white/5 text-zinc-200"
             >
-              <SelectValue placeholder="Role" />
+              <SelectValue placeholder="Rôle" />
             </SelectTrigger>
             <SelectContent className="border-white/10 bg-zinc-950">
-              <SelectItem value="all">Tous</SelectItem>
-              <SelectItem value={Role.SUPER_ADMIN}>Super Admin</SelectItem>
-              <SelectItem value={Role.ADMIN}>Admin</SelectItem>
-              <SelectItem value={Role.USER}>Joueur</SelectItem>
+              <SelectItem value="all">Tous les rôles</SelectItem>
+              {[Role.SUPER_ADMIN, Role.ADMIN, Role.USER].map(role => (
+                <SelectItem key={role} value={role}>
+                  {ROLE_META[role].label}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
@@ -202,27 +204,25 @@ export const UsersList = ({ users, viewerIsSuperAdmin }: UsersListProps) => {
 
       {/* Stats line */}
       <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-400">
-        <span className="mr-2">
-          {filtered.length} utilisateur{pluralize(filtered.length)}
+        <span className="mr-2 tabular-nums">
+          {users.length} utilisateur{pluralize(users.length)} au total
         </span>
 
         {superAdminCount > 0 && (
-          <span className="text-amber-400">
+          <span className="tabular-nums">
             {superAdminCount} super admin{pluralize(superAdminCount)}
           </span>
         )}
 
-        <span className="text-blue-400">
+        <span className="tabular-nums">
           {adminCount} admin{pluralize(adminCount)}
         </span>
 
-        <span className="text-emerald-400">
-          {userCount} joueur{pluralize(userCount)}
-        </span>
-
-        <span className="text-red-400">
-          {bannedCount} banni{pluralize(bannedCount)}
-        </span>
+        {bannedCount > 0 && (
+          <span className="tabular-nums text-red-400">
+            {bannedCount} banni{pluralize(bannedCount)}
+          </span>
+        )}
       </div>
 
       {filtered.length === 0 ? (

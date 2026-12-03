@@ -9,6 +9,10 @@
 'use client'
 
 import { CreditCard, Swords, Trophy, Users } from 'lucide-react'
+import {
+  REGISTRATION_TYPE_LABELS,
+  TOURNAMENT_FORMAT_LABELS,
+} from '@/lib/config/constants/admin-labels'
 import type { TournamentDetail as TournamentDetailType } from '@/lib/types/tournament'
 import { cn } from '@/lib/utils/cn'
 import {
@@ -19,16 +23,6 @@ import {
   RegistrationType,
   TournamentFormat,
 } from '@/prisma/generated/prisma/enums'
-
-const FORMAT_LABELS: Record<TournamentFormat, string> = {
-  [TournamentFormat.SOLO]: 'Solo',
-  [TournamentFormat.TEAM]: 'Équipe',
-} as const
-
-const REGISTRATION_TYPE_LABELS: Record<RegistrationType, string> = {
-  [RegistrationType.FREE]: 'Gratuit',
-  [RegistrationType.PAID]: 'Payant',
-} as const
 
 interface TournamentStatsSummaryProps {
   tournament: TournamentDetailType
@@ -82,8 +76,8 @@ export const TournamentStatsSummary = ({
       icon: Trophy,
       label: 'Format',
       value: isTeam
-        ? `${FORMAT_LABELS[tournament.format]} de ${tournament.teamSize}`
-        : FORMAT_LABELS[tournament.format],
+        ? `${TOURNAMENT_FORMAT_LABELS[tournament.format]} de ${tournament.teamSize}`
+        : TOURNAMENT_FORMAT_LABELS[tournament.format],
       subValue: undefined,
       color: 'text-cyan-400',
       bg: 'bg-cyan-500/10',

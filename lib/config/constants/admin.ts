@@ -1,12 +1,10 @@
 /**
  * File: lib/config/constants/admin.ts
- * Description: Admin UI constants — pagination sizes, tournament display helpers, upload limits.
+ * Description: Admin UI constants — pagination sizes, display lengths, upload limits.
  * Author: Noé Henchoz
  * License: MIT
  * Copyright (c) 2026 Noé Henchoz
  */
-
-import { TournamentStatus } from '@/prisma/generated/prisma/enums'
 
 /** Per-list pagination sizes for admin list views. */
 export const ADMIN_PAGE_SIZES = {
@@ -14,20 +12,6 @@ export const ADMIN_PAGE_SIZES = {
   REGISTRATIONS: 10,
   USERS: 20,
   SPONSORS: 8,
-} as const
-
-/** French labels for tournament statuses. */
-export const TOURNAMENT_STATUS_LABELS: Record<TournamentStatus, string> = {
-  [TournamentStatus.DRAFT]: 'Brouillon',
-  [TournamentStatus.PUBLISHED]: 'Publié',
-  [TournamentStatus.ARCHIVED]: 'Archivé',
-} as const
-
-/** Compact styles for tournament statuses (used in badges and admin UI). */
-export const TOURNAMENT_STATUS_STYLES: Record<TournamentStatus, string> = {
-  [TournamentStatus.DRAFT]: 'bg-amber-500/10 text-amber-400',
-  [TournamentStatus.PUBLISHED]: 'bg-emerald-500/10 text-emerald-400',
-  [TournamentStatus.ARCHIVED]: 'bg-zinc-500/10 text-zinc-400',
 } as const
 
 /** Number of characters to display for Toornament IDs in the admin UI. */

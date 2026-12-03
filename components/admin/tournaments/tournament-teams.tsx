@@ -10,7 +10,6 @@
 
 import {
   Crown,
-  Loader2,
   MoreHorizontal,
   Search,
   Shield,
@@ -22,16 +21,7 @@ import {
 import Image from 'next/image'
 import { useCallback, useMemo, useState, useTransition } from 'react'
 import { toast } from 'sonner'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import { ConfirmDialog } from '@/components/admin/ui/confirm-dialog'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -51,7 +41,8 @@ import type {
   TournamentDetail,
 } from '@/lib/types/tournament'
 import { cn } from '@/lib/utils/cn'
-import { formatDate } from '@/lib/utils/formatting'
+import { formatDate, pluralize } from '@/lib/utils/formatting'
+import { RegistrationType } from '@/prisma/generated/prisma/enums'
 
 // ─── Member Actions ──────────────────────────────────────────────────────────
 
@@ -68,6 +59,7 @@ const MemberActions = ({ tournament, team, member }: MemberActionsProps) => {
 
   const isCaptain = team.captain.id === member.user.id
   const displayName = member.user.displayName || member.user.name
+  const isPaidTournament = tournament.registrationType === RegistrationType.PAID
 
   const handlePromote = () => {
     startTransition(async () => {
@@ -116,74 +108,57 @@ const MemberActions = ({ tournament, team, member }: MemberActionsProps) => {
         <DropdownMenuContent align="end">
           <DropdownMenuItem asChild>
             <Link href={ROUTES.ADMIN_USER_DETAIL(member.user.id)}>
-              <UserRound className="mr-2 size-4" />
-              Voir le joueur
+              <UserRound className="size-4" />
+              Voir l'utilisateur
             </Link>
           </DropdownMenuItem>
           {!isCaptain && (
             <DropdownMenuItem onSelect={() => setPromoteOpen(true)}>
-              <Crown className="mr-2 size-4" />
+              <Crown className="size-4" />
               Promouvoir capitaine
             </DropdownMenuItem>
           )}
           <DropdownMenuSeparator />
           <DropdownMenuItem
+            variant="destructive"
             onSelect={() => setKickOpen(true)}
-            className="text-red-400 focus:text-red-300"
           >
-            <UserMinus className="mr-2 size-4" />
-            Exclure
+            <UserMinus />
+            Exclure de l'équipe
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
-      {/* Promote captain confirmation */}
-      <AlertDialog open={promoteOpen} onOpenChange={setPromoteOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              Promouvoir {displayName} capitaine ?
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {displayName} deviendra le nouveau capitaine de l&apos;équipe{' '}
-              {team.name}. L&apos;ancien capitaine restera membre.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isPending}>Annuler</AlertDialogCancel>
-            <AlertDialogAction onClick={handlePromote} disabled={isPending}>
-              {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
-              Promouvoir
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={promoteOpen}
+        onOpenChange={setPromoteOpen}
+        title={`Promouvoir ${displayName} capitaine ?`}
+        description={`${displayName} deviendra le capitaine de l'équipe ${team.name}. L'ancien capitaine restera membre.`}
+        confirmLabel="Promouvoir capitaine"
+        onConfirm={handlePromote}
+        isPending={isPending}
+      />
 
-      {/* Kick player confirmation */}
-      <AlertDialog open={kickOpen} onOpenChange={setKickOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Exclure {displayName} ?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Le joueur sera retiré de l&apos;équipe et son inscription sera
-              annulée.
-              {isCaptain &&
-                team.members.length > 1 &&
-                ' Le prochain membre sera automatiquement promu capitaine.'}
-              {isCaptain &&
-                team.members.length === 1 &&
-                " L'équipe sera dissoute car il est le dernier membre."}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isPending}>Annuler</AlertDialogCancel>
-            <AlertDialogAction onClick={handleKick} disabled={isPending}>
-              {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
-              Exclure
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={kickOpen}
+        onOpenChange={setKickOpen}
+        tone="danger"
+        title={`Exclure ${displayName} de l'équipe ?`}
+        description="Le joueur quitte l'équipe et son inscription au tournoi est annulée."
+        consequences={[
+          isCaptain &&
+            team.members.length > 1 &&
+            'Le membre le plus ancien devient capitaine.',
+          isCaptain &&
+            team.members.length === 1 &&
+            "L'équipe est dissoute, car c'est son dernier membre.",
+          isPaidTournament &&
+            "S'il a payé ses frais d'inscription, ils ne sont pas remboursés : l'inscription passe en « Non remboursé ».",
+        ]}
+        confirmLabel="Exclure de l'équipe"
+        onConfirm={handleKick}
+        isPending={isPending}
+      />
     </>
   )
 }
@@ -215,7 +190,7 @@ const DissolveTeamButton = ({ tournament, team }: DissolveTeamButtonProps) => {
   }
 
   return (
-    <AlertDialog open={open} onOpenChange={setOpen}>
+    <>
       <Button
         variant="ghost"
         size="sm"
@@ -226,25 +201,21 @@ const DissolveTeamButton = ({ tournament, team }: DissolveTeamButtonProps) => {
         <Trash2 className="size-3.5" />
         <span className="hidden sm:inline">Dissoudre</span>
       </Button>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            Dissoudre l&apos;équipe {team.name} ?
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            Cette action retirera tous les {team.members.length} membre(s) et
-            annulera leurs inscriptions. Cette action est irréversible.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={isPending}>Annuler</AlertDialogCancel>
-          <AlertDialogAction onClick={handleDissolve} disabled={isPending}>
-            {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
-            Dissoudre
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        tone="danger"
+        title={`Dissoudre l'équipe ${team.name} ?`}
+        description={`L'équipe est supprimée et l'inscription de ses ${team.members.length} membre${pluralize(team.members.length)} est annulée. Cette action est irréversible.`}
+        consequences={[
+          tournament.registrationType === RegistrationType.PAID &&
+            "Les frais d'inscription payés ne sont pas remboursés : ces inscriptions passent en « Non remboursé ».",
+        ]}
+        confirmLabel="Dissoudre l'équipe"
+        onConfirm={handleDissolve}
+        isPending={isPending}
+      />
+    </>
   )
 }
 

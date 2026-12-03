@@ -120,7 +120,7 @@ export const UserActionsDropdown = ({
       case 'promote':
         return 'Promouvoir admin'
       case 'demote':
-        return 'Rétrograder à joueur'
+        return 'Retirer le rôle admin'
       case 'delete':
         return "Supprimer l'utilisateur"
       case 'unban':
@@ -133,9 +133,9 @@ export const UserActionsDropdown = ({
   const getConfirmDescription = (): string => {
     switch (confirmAction) {
       case 'promote':
-        return `${user.name} sera promu au rôle d'admin.`
+        return `${user.name} sera promu au rôle d'admin. Ses sessions seront invalidées.`
       case 'demote':
-        return `${user.name} sera rétrogradé à joueur.`
+        return `${user.name} perdra le rôle admin. Ses sessions seront invalidées.`
       case 'delete':
         return `${user.name} sera définitivement supprimé. Toutes les données associées (inscriptions, équipes, etc.) seront supprimées.`
       case 'unban':
@@ -167,7 +167,7 @@ export const UserActionsDropdown = ({
           <DropdownMenuItem asChild>
             <Link href={ROUTES.ADMIN_USER_DETAIL(user.id)}>
               <Eye className="size-4" />
-              Voir le profil
+              Voir l'utilisateur
             </Link>
           </DropdownMenuItem>
 
@@ -183,7 +183,7 @@ export const UserActionsDropdown = ({
               {canDemoteAdmin && (
                 <DropdownMenuItem onClick={() => setConfirmAction('demote')}>
                   <ShieldOff className="size-4 text-orange-400" />
-                  Rétrograder à joueur
+                  Retirer le rôle admin
                 </DropdownMenuItem>
               )}
             </>
@@ -207,7 +207,7 @@ export const UserActionsDropdown = ({
                   className="text-emerald-400 focus:text-emerald-400"
                 >
                   <Unlock className="size-4" />
-                  Lever le ban
+                  Lever le bannissement
                 </DropdownMenuItem>
               )}
             </>

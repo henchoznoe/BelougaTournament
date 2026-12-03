@@ -43,7 +43,7 @@ import {
   deleteTournament,
   updateTournamentStatus,
 } from '@/lib/actions/tournaments'
-import { TOURNAMENT_STATUS_LABELS } from '@/lib/config/constants'
+import { TOURNAMENT_STATUS_META } from '@/lib/config/constants/admin-labels'
 import { ROUTES } from '@/lib/config/routes'
 import type { TournamentListItem } from '@/lib/types/tournament'
 import { TournamentStatus } from '@/prisma/generated/prisma/enums'
@@ -238,10 +238,10 @@ export const TournamentActionsDropdown = ({
             <AlertDialogTitle>{selectedTransition?.label}</AlertDialogTitle>
             <AlertDialogDescription>
               Passer le tournoi de «{'\u00a0'}
-              {TOURNAMENT_STATUS_LABELS[tournament.status]}
+              {TOURNAMENT_STATUS_META[tournament.status].label}
               {'\u00a0'}» à «{'\u00a0'}
               {selectedTransition
-                ? TOURNAMENT_STATUS_LABELS[selectedTransition.target]
+                ? TOURNAMENT_STATUS_META[selectedTransition.target].label
                 : ''}
               {'\u00a0'}» ?
               {selectedTransition

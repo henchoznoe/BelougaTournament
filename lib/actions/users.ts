@@ -168,7 +168,7 @@ export const deleteUser = authenticatedAction({
       return {
         success: false,
         message:
-          "Seuls les utilisateurs avec le rôle Joueur peuvent être supprimés. Rétrogradez d'abord les admins.",
+          "Seuls les utilisateurs sans rôle admin peuvent être supprimés. Retirez d'abord le rôle admin.",
       }
     }
 

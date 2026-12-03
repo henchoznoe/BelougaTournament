@@ -12,6 +12,7 @@ import { Ban, Loader2, Pencil, ShieldCheck, Trash2, Unlock } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
+import { STATUS_TONE_CLASSES } from '@/components/admin/ui/status-badge'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -42,6 +43,7 @@ import {
   updateUser,
 } from '@/lib/actions/users'
 import { VALIDATION_LIMITS } from '@/lib/config/constants'
+import { ROLE_META } from '@/lib/config/constants/admin-labels'
 import { ROUTES } from '@/lib/config/routes'
 import type { UserDetail } from '@/lib/types/user'
 import { cn } from '@/lib/utils/cn'
@@ -90,13 +92,9 @@ export const UserRoleBadge = ({ user, isSuperAdmin }: UserRoleBadgeProps) => {
         canToggle && 'cursor-pointer',
         canToggle &&
           !isPending &&
-          (isAdmin ? 'hover:bg-blue-500/20' : 'hover:bg-zinc-500/20'),
+          (isAdmin ? 'hover:bg-brand/20' : 'hover:bg-zinc-500/20'),
         isPending && 'opacity-60',
-        isUserSuperAdmin
-          ? 'bg-amber-500/10 text-amber-400'
-          : isAdmin
-            ? 'bg-blue-500/10 text-blue-400'
-            : 'bg-zinc-500/10 text-zinc-400',
+        STATUS_TONE_CLASSES[ROLE_META[user.role].tone],
       )}
     >
       {isPending ? (
@@ -104,7 +102,7 @@ export const UserRoleBadge = ({ user, isSuperAdmin }: UserRoleBadgeProps) => {
       ) : isAdmin || isUserSuperAdmin ? (
         <ShieldCheck className="size-3" />
       ) : null}
-      {isUserSuperAdmin ? 'Super Admin' : isAdmin ? 'Admin' : 'Joueur'}
+      {ROLE_META[user.role].label}
     </span>
   )
 
@@ -124,11 +122,11 @@ export const UserRoleBadge = ({ user, isSuperAdmin }: UserRoleBadgeProps) => {
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            {isAdmin ? 'Rétrograder à joueur' : 'Promouvoir admin'}
+            {isAdmin ? 'Retirer le rôle admin' : 'Promouvoir admin'}
           </AlertDialogTitle>
           <AlertDialogDescription>
             {isAdmin
-              ? `${user.name} sera rétrogradé au rôle de joueur. Ses sessions seront invalidées.`
+              ? `${user.name} perdra le rôle admin. Ses sessions seront invalidées.`
               : `${user.name} sera promu au rôle d'admin. Ses sessions seront invalidées.`}
           </AlertDialogDescription>
         </AlertDialogHeader>

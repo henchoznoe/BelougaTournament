@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   DonationType,
   FieldType,
+  PaymentStatus,
   RefundPolicyType,
   RegistrationType,
   Role,
@@ -651,13 +652,19 @@ describe('tournament admin actions', () => {
     })
   })
 
-  it('rejects deleting a tournament that still has paid registrations', async () => {
+  it('rejects deleting a tournament that still holds paid or kept fees', async () => {
     mockRegistrationCount.mockResolvedValueOnce(1)
 
     expect(await deleteTournament({ id: TOURNAMENT_UUID })).toEqual({
       success: false,
       message:
-        "Impossible de supprimer ce tournoi : des inscriptions payées existent. Remboursez-les d'abord.",
+        'Impossible de supprimer ce tournoi : il contient des paiements encaissés. Remboursez-les ou archivez le tournoi.',
+    })
+    expect(mockRegistrationCount).toHaveBeenCalledWith({
+      where: {
+        tournamentId: TOURNAMENT_UUID,
+        paymentStatus: { in: [PaymentStatus.PAID, PaymentStatus.FORFEITED] },
+      },
     })
   })
 

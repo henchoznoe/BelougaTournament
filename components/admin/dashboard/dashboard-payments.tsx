@@ -65,18 +65,18 @@ export const DashboardPayments = ({ payments }: DashboardPaymentsProps) => {
         <div className="rounded-xl border border-white/5 bg-white/2 px-4 py-3">
           <div className="flex items-center gap-2 text-xs text-zinc-400">
             <PiggyBank className="size-3" />
-            Capital net Belouga
+            Revenu net
           </div>
           <p className="mt-1 text-lg font-semibold text-white">
             {formatCentimes(payments.netRevenue)}
           </p>
           <p className="mt-0.5 text-xs text-zinc-400">
-            après remboursements et frais
+            encaissé − remboursements − frais Stripe
           </p>
         </div>
       </div>
 
-      {/* KPI cards — row 2: donations, forfeits, Stripe fees */}
+      {/* KPI cards — row 2: donations, fees kept without refund, Stripe fees */}
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         <div className="rounded-xl border border-white/5 bg-white/2 px-4 py-3">
           <div className="flex items-center gap-2 text-xs text-zinc-400">
@@ -95,14 +95,14 @@ export const DashboardPayments = ({ payments }: DashboardPaymentsProps) => {
         <div className="rounded-xl border border-white/5 bg-white/2 px-4 py-3">
           <div className="flex items-center gap-2 text-xs text-zinc-400">
             <Coins className="size-3" />
-            Frais conservés
+            Frais non remboursés
           </div>
-          <p className="mt-1 text-lg font-semibold text-orange-400">
+          <p className="mt-1 text-lg font-semibold text-zinc-200">
             {formatCentimes(payments.totalForfeited)}
           </p>
           <p className="mt-0.5 text-xs text-zinc-400">
-            {payments.forfeitedCount} forfait
-            {pluralize(payments.forfeitedCount)}
+            {payments.forfeitedCount} annulation
+            {pluralize(payments.forfeitedCount)} sans remboursement
           </p>
         </div>
 
@@ -145,9 +145,9 @@ export const DashboardPayments = ({ payments }: DashboardPaymentsProps) => {
                     </span>
                   )}
                   {t.forfeitedCount > 0 && (
-                    <span className="text-orange-400/70">
+                    <span>
                       {' '}
-                      · {t.forfeitedCount} forfait
+                      · {t.forfeitedCount} non remboursé
                       {pluralize(t.forfeitedCount)}
                     </span>
                   )}
@@ -169,8 +169,8 @@ export const DashboardPayments = ({ payments }: DashboardPaymentsProps) => {
                   </p>
                 )}
                 {t.forfeited > 0 && (
-                  <p className="text-xs text-orange-400/70">
-                    {formatCentimes(t.forfeited)} conservés
+                  <p className="text-xs text-zinc-400">
+                    dont {formatCentimes(t.forfeited)} non remboursés
                   </p>
                 )}
                 {t.donations > 0 && (

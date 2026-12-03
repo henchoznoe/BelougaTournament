@@ -10,7 +10,8 @@ import { PaymentStatus } from '@/prisma/generated/prisma/enums'
 
 /**
  * Payment statuses representing money the organisation actually kept.
- * FORFEITED = the player cancelled but waived their refund, so the fee was
+ * FORFEITED = the registration was cancelled without refund (player waiver,
+ * late unregistration, admin cancellation, kick, dissolve or ban), so the fee was
  * received and retained just like a regular PAID payment. REFUNDED is excluded
  * (money returned to the player → net contribution of zero).
  */

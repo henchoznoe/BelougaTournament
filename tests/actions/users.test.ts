@@ -359,7 +359,7 @@ describe('deleteUser', () => {
     expect(await deleteUser({ userId: OTHER_UUID })).toEqual({
       success: false,
       message:
-        "Seuls les utilisateurs avec le rôle Joueur peuvent être supprimés. Rétrogradez d'abord les admins.",
+        "Seuls les utilisateurs sans rôle admin peuvent être supprimés. Retirez d'abord le rôle admin.",
     })
   })
 
@@ -826,7 +826,7 @@ describe('banUser', () => {
     )
   })
 
-  it('cancels future paid solo registrations without refund when outside the refund window', async () => {
+  it('cancels future paid solo registrations as FORFEITED when outside the refund window', async () => {
     mockUserFindUnique.mockResolvedValue({
       role: Role.USER,
       name: 'Bob',
@@ -861,11 +861,12 @@ describe('banUser', () => {
         },
       },
     ])
+    const paymentUpdate = vi.fn()
     mockTransaction.mockImplementation(async arg => {
       if (typeof arg === 'function') {
         return arg({
           tournamentRegistration: { update: mockRegistrationUpdate },
-          payment: { update: vi.fn() },
+          payment: { update: paymentUpdate },
         })
       }
 
@@ -877,9 +878,17 @@ describe('banUser', () => {
     expect(result.success).toBe(true)
     expect(mockRegistrationUpdate).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ status: RegistrationStatus.CANCELLED }),
+        data: expect.objectContaining({
+          status: RegistrationStatus.CANCELLED,
+          paymentStatus: PaymentStatus.FORFEITED,
+        }),
       }),
     )
+    // The kept fee is recorded as "Non remboursé" on the payment too.
+    expect(paymentUpdate).toHaveBeenCalledWith({
+      where: { id: 'pay-solo-no-refund' },
+      data: { status: PaymentStatus.FORFEITED },
+    })
     expect(mockRefundPaymentViaStripe).not.toHaveBeenCalled()
   })
 

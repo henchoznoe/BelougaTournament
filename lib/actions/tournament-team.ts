@@ -8,7 +8,10 @@
 
 'use server'
 
-import { cancelOrDeleteRegistration } from '@/lib/actions/registration-cancellation'
+import {
+  cancelOrDeleteRegistration,
+  LATEST_PAYMENT_SELECT,
+} from '@/lib/actions/registration-cancellation'
 import { authenticatedAction } from '@/lib/actions/safe-action'
 import prisma from '@/lib/core/prisma'
 import type { ActionState } from '@/lib/types/actions'
@@ -62,6 +65,7 @@ export const kickPlayer = authenticatedAction({
         id: true,
         paymentRequiredSnapshot: true,
         paymentStatus: true,
+        payments: LATEST_PAYMENT_SELECT,
       },
     })
 
@@ -78,6 +82,7 @@ export const kickPlayer = authenticatedAction({
           registrationId: registration.id,
           paymentRequiredSnapshot: true,
           previousPaymentStatus: registration.paymentStatus,
+          latestPayment: registration.payments[0] ?? null,
           clearTeamId: true,
         })
       } else {
@@ -123,6 +128,7 @@ export const dissolveTeam = authenticatedAction({
         userId: true,
         paymentRequiredSnapshot: true,
         paymentStatus: true,
+        payments: LATEST_PAYMENT_SELECT,
       },
     })
 
@@ -135,6 +141,7 @@ export const dissolveTeam = authenticatedAction({
             registrationId: registration.id,
             paymentRequiredSnapshot: true,
             previousPaymentStatus: registration.paymentStatus,
+            latestPayment: registration.payments[0] ?? null,
             clearTeamId: true,
           })
         } else {
