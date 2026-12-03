@@ -248,7 +248,7 @@ describe('tournament admin actions', () => {
 
     expect(await createTournament(VALID_TOURNAMENT_INPUT)).toEqual({
       success: false,
-      message: 'Unauthorized',
+      message: "Vous n'avez pas les droits pour cette action.",
     })
   })
 

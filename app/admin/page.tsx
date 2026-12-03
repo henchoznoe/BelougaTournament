@@ -17,8 +17,8 @@ import {
 } from '@/components/admin/dashboard/dashboard-recent'
 import { DashboardStatsCards } from '@/components/admin/dashboard/dashboard-stats'
 import { AdminContentLayout } from '@/components/admin/ui/admin-content-layout'
+import { AdminLink as PendingLink } from '@/components/admin/ui/admin-link'
 import { Button } from '@/components/ui/button'
-import { PendingLink } from '@/components/ui/pending-link'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ROUTES } from '@/lib/config/routes'
 import {
@@ -59,7 +59,7 @@ const AdminDashboardPage = async () => {
         </Suspense>
       </section>
       <section
-        aria-label="Activité récente"
+        aria-label="Dernières inscriptions et activité"
         className="grid gap-6 lg:grid-cols-2"
       >
         <Suspense fallback={<Skeleton className="h-80 rounded-2xl" />}>

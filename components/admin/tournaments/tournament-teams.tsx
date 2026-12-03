@@ -15,9 +15,9 @@ import {
   DissolveTeamButton,
   MemberActions,
 } from '@/components/admin/tournaments/team-actions'
+import { AdminLink as Link } from '@/components/admin/ui/admin-link'
 import { StatusBadge } from '@/components/admin/ui/status-badge'
 import { Input } from '@/components/ui/input'
-import { PendingLink as Link } from '@/components/ui/pending-link'
 import { teamCompletion } from '@/lib/config/constants/admin-labels'
 import { ROUTES } from '@/lib/config/routes'
 import type { TeamItem, TournamentDetail } from '@/lib/types/tournament'
@@ -35,7 +35,7 @@ const TeamCard = ({ tournament, team }: TeamCardProps) => {
   const memberCount = team.members.length
 
   return (
-    <div className="rounded-2xl border border-white/5 bg-white/2 backdrop-blur-sm">
+    <div className="glass rounded-2xl">
       {/* Card header */}
       <div className="flex items-center justify-between border-b border-white/5 px-5 py-4">
         <div className="flex items-center gap-3">
@@ -204,7 +204,7 @@ export const TournamentTeams = ({
       <div className="relative max-w-sm">
         <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-zinc-500" />
         <Input
-          placeholder="Rechercher une équipe ou un joueur..."
+          placeholder="Rechercher une équipe ou un joueur…"
           value={search}
           onChange={e => handleSearch(e.target.value)}
           className="pl-9"
@@ -220,7 +220,7 @@ export const TournamentTeams = ({
 
       {/* Team cards */}
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-white/5 bg-white/2 p-8 text-center backdrop-blur-sm">
+        <div className="glass rounded-2xl p-8 text-center">
           <p className="text-sm text-zinc-500">Aucune équipe trouvée.</p>
         </div>
       ) : (

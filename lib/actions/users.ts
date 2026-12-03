@@ -63,7 +63,7 @@ export const promoteToAdmin = authenticatedAction({
     if (user.bannedAt) {
       return {
         success: false,
-        message: `${user.name} est actuellement banni. Levez le ban avant de promouvoir.`,
+        message: `${user.name} est actuellement banni. Levez le bannissement avant de le promouvoir.`,
       }
     }
 
@@ -116,7 +116,7 @@ export const demoteAdmin = authenticatedAction({
       prisma.session.deleteMany({ where: { userId: data.userId } }),
     ])
 
-    return { success: true, message: `${user.name} a été rétrogradé.` }
+    return { success: true, message: `${user.name} n'est plus admin.` }
   },
 })
 

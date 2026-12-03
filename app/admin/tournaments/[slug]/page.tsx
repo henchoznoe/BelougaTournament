@@ -104,7 +104,7 @@ const AdminTournamentDetailPage = async ({
 
       <Suspense
         key={activeTab}
-        fallback={<AdminPageSkeleton variant="detail" />}
+        fallback={<AdminPageSkeleton variant="detail" withHeader={false} />}
       >
         <TournamentTabContent tournament={tournament} activeTab={activeTab} />
       </Suspense>

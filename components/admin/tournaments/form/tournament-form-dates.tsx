@@ -31,7 +31,7 @@ export const TournamentFormDates = ({
 }: TournamentFormDatesProps) => {
   return (
     <div className={SECTION_CLASSES}>
-      <SectionHeader icon={Calendar} title="Dates" />
+      <SectionHeader icon={Calendar} section="dates" />
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="tournament-startDate" className={LABEL_CLASSES}>

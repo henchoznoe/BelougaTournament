@@ -10,8 +10,11 @@ import { Skeleton } from '@/components/ui/skeleton'
 
 export const AdminPageSkeleton = ({
   variant = 'detail',
+  withHeader = true,
 }: {
   variant?: 'list' | 'detail' | 'form'
+  /** False inside a page that already shows its title (e.g. a tab switch). */
+  withHeader?: boolean
 }) => (
   <div
     role="status"
@@ -28,11 +31,15 @@ export const AdminPageSkeleton = ({
       …
     </span>
     <div aria-hidden="true" className="space-y-6">
-      <Skeleton className="h-4 w-48" />
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <Skeleton className="h-9 w-64 max-w-full" />
-        <Skeleton className="h-11 w-32" />
-      </div>
+      {withHeader && (
+        <>
+          <Skeleton className="h-4 w-48" />
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <Skeleton className="h-9 w-64 max-w-full" />
+            <Skeleton className="h-11 w-32" />
+          </div>
+        </>
+      )}
       {variant === 'list' ? (
         <>
           <Skeleton className="h-11 w-full" />

@@ -106,6 +106,21 @@ describe('getDashboardStats', () => {
     })
   })
 
+  it('counts only active bans (permanent or not yet expired)', async () => {
+    mockTournamentCount.mockResolvedValue(0)
+    mockUserCount.mockResolvedValue(0)
+    mockSponsorCount.mockResolvedValue(0)
+
+    await getDashboardStats()
+
+    expect(mockUserCount).toHaveBeenNthCalledWith(5, {
+      where: {
+        bannedAt: { not: null },
+        OR: [{ bannedUntil: null }, { bannedUntil: { gt: expect.any(Date) } }],
+      },
+    })
+  })
+
   it('propagates database errors instead of caching zero statistics', async () => {
     mockTournamentCount.mockRejectedValue(new Error('DB error'))
 

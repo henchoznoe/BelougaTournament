@@ -34,6 +34,7 @@ import {
   REGISTRATION_TYPE_LABELS,
   TOURNAMENT_FORMAT_LABELS,
 } from '@/lib/config/constants/admin-labels'
+import { ROUTES } from '@/lib/config/routes'
 import type { TournamentDetail as TournamentDetailType } from '@/lib/types/tournament'
 import { cn } from '@/lib/utils/cn'
 import {
@@ -123,10 +124,10 @@ export const TournamentOverviewCards = ({
   }, [tournament.registrationOpen, tournament.registrationClose])
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {/* Informations card */}
-      <div className="rounded-2xl border border-white/5 bg-white/2 p-6 backdrop-blur-sm">
-        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-zinc-300">
+      <div className="glass rounded-2xl p-6">
+        <h2 className="mb-4 flex items-center gap-2 text-[15px] font-semibold text-white">
           <Info className="size-4 text-blue-400" />
           Informations
         </h2>
@@ -149,39 +150,47 @@ export const TournamentOverviewCards = ({
             </dt>
             <dd className="text-right font-medium text-white">
               {isTeam
-                ? `${TOURNAMENT_FORMAT_LABELS[tournament.format]} (${tournament.teamSize}v${tournament.teamSize})`
+                ? `${TOURNAMENT_FORMAT_LABELS[tournament.format]} de ${tournament.teamSize}`
                 : TOURNAMENT_FORMAT_LABELS[tournament.format]}
             </dd>
           </div>
           <div className="flex items-start justify-between gap-2">
             <dt className="flex items-center gap-2 text-zinc-500">
               <Users className="size-3.5" />
-              {isTeam ? 'Équipes' : 'Places'}
+              {isTeam ? 'Équipes inscrites' : 'Joueurs inscrits'}
             </dt>
-            <dd className="text-right text-zinc-300">
+            <dd className="text-right tabular-nums text-zinc-300">
               {isTeam
                 ? tournament._count.teams
                 : tournament._count.registrations}
               {tournament.maxTeams
                 ? ` / ${tournament.maxTeams}`
-                : ' (illimité)'}
+                : ' (sans limite)'}
             </dd>
           </div>
           <div className="flex items-start justify-between gap-2">
             <dt className="flex items-center gap-2 text-zinc-500">
               <Hash className="size-3.5" />
-              Slug
+              Adresse publique
             </dt>
-            <dd className="text-right font-mono text-xs text-zinc-400">
-              {tournament.slug}
+            <dd className="min-w-0 text-right">
+              <a
+                href={`${ROUTES.TOURNAMENTS}/${tournament.slug}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex max-w-full items-center gap-1 font-mono text-xs text-blue-400 hover:text-blue-300"
+              >
+                <span className="truncate">/tournaments/{tournament.slug}</span>
+                <ExternalLink className="size-3 shrink-0" />
+              </a>
             </dd>
           </div>
         </dl>
       </div>
 
       {/* Dates card */}
-      <div className="rounded-2xl border border-white/5 bg-white/2 p-6 backdrop-blur-sm">
-        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-zinc-300">
+      <div className="glass rounded-2xl p-6">
+        <h2 className="mb-4 flex items-center gap-2 text-[15px] font-semibold text-white">
           <Calendar className="size-4 text-blue-400" />
           Dates
         </h2>
@@ -221,8 +230,8 @@ export const TournamentOverviewCards = ({
       </div>
 
       {/* Configuration card */}
-      <div className="rounded-2xl border border-white/5 bg-white/2 p-6 backdrop-blur-sm">
-        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-zinc-300">
+      <div className="glass rounded-2xl p-6">
+        <h2 className="mb-4 flex items-center gap-2 text-[15px] font-semibold text-white">
           <Settings className="size-4 text-blue-400" />
           Configuration
         </h2>
@@ -310,7 +319,7 @@ export const TournamentOverviewCards = ({
                     0,
                     TOORNAMENT_ID_DISPLAY_LENGTH,
                   )}
-                  ...
+                  …
                   <ExternalLink className="size-3" />
                 </a>
               </dd>
@@ -320,7 +329,7 @@ export const TournamentOverviewCards = ({
             <div className="flex items-start justify-between gap-2">
               <dt className="flex items-center gap-2 text-zinc-500">
                 <Video className="size-3.5" />
-                Stream
+                Stream dédié
               </dt>
               <dd className="text-right">
                 <a
@@ -329,7 +338,7 @@ export const TournamentOverviewCards = ({
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 text-blue-400 transition-colors hover:text-blue-300"
                 >
-                  Lien
+                  Ouvrir le stream
                   <ExternalLink className="size-3" />
                 </a>
               </dd>

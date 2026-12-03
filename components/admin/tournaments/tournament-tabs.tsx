@@ -10,7 +10,7 @@
 
 import { ClipboardList, LayoutDashboard, Users } from 'lucide-react'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { PendingLink } from '@/components/ui/pending-link'
+import { AdminLink as PendingLink } from '@/components/admin/ui/admin-link'
 import { cn } from '@/lib/utils/cn'
 import { TournamentFormat } from '@/prisma/generated/prisma/enums'
 

@@ -12,9 +12,9 @@ import { Pencil, Trash2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
+import { AdminLink as Link } from '@/components/admin/ui/admin-link'
 import { ConfirmDialog } from '@/components/admin/ui/confirm-dialog'
 import { Button } from '@/components/ui/button'
-import { PendingLink as Link } from '@/components/ui/pending-link'
 import {
   Tooltip,
   TooltipContent,

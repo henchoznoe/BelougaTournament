@@ -55,7 +55,13 @@ export const getDashboardStats = cache(async (): Promise<DashboardStats> => {
       prisma.user.count({ where: { role: Role.USER } }),
       prisma.user.count({ where: { role: Role.ADMIN } }),
       prisma.user.count({ where: { role: Role.SUPER_ADMIN } }),
-      prisma.user.count({ where: { bannedAt: { not: null } } }),
+      // Active bans only (permanent, or not yet expired), like the users list.
+      prisma.user.count({
+        where: {
+          bannedAt: { not: null },
+          OR: [{ bannedUntil: null }, { bannedUntil: { gt: new Date() } }],
+        },
+      }),
       prisma.sponsor.count(),
       prisma.sponsor.count({ where: { enabled: true } }),
     ])

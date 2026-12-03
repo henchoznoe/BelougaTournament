@@ -17,11 +17,12 @@ import {
   applySortToList,
   useListSort,
 } from '@/components/admin/hooks/use-list-sort'
+import { AdminLink as Link } from '@/components/admin/ui/admin-link'
 import { AdminPagination } from '@/components/admin/ui/admin-pagination'
 import { PendingTableRow } from '@/components/admin/ui/pending-table-row'
+import { StatusBadge } from '@/components/admin/ui/status-badge'
 import { UserActionsDropdown } from '@/components/admin/users/user-actions-dropdown'
 import { Input } from '@/components/ui/input'
-import { PendingLink as Link } from '@/components/ui/pending-link'
 import { RoleBadge } from '@/components/ui/role-badge'
 import {
   Select,
@@ -175,7 +176,7 @@ export const UsersList = ({ users, viewerIsSuperAdmin }: UsersListProps) => {
         <div className="relative max-w-xs flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-zinc-400" />
           <Input
-            placeholder="Rechercher un utilisateur..."
+            placeholder="Rechercher un utilisateur…"
             aria-label="Rechercher un utilisateur"
             value={search}
             onChange={e => handleSearch(e.target.value)}
@@ -186,7 +187,7 @@ export const UsersList = ({ users, viewerIsSuperAdmin }: UsersListProps) => {
           <Select value={roleFilter} onValueChange={handleRoleFilter}>
             <SelectTrigger
               aria-label="Filtrer par rôle"
-              className="w-28 border-white/10 bg-white/5 text-zinc-200"
+              className="w-40 border-white/10 bg-white/5 text-zinc-200"
             >
               <SelectValue placeholder="Rôle" />
             </SelectTrigger>
@@ -226,7 +227,7 @@ export const UsersList = ({ users, viewerIsSuperAdmin }: UsersListProps) => {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-white/5 bg-white/2 p-8 text-center backdrop-blur-sm">
+        <div className="glass rounded-2xl p-8 text-center">
           <p className="text-sm text-zinc-400">
             {search || roleFilter !== 'all'
               ? 'Aucun utilisateur trouvé pour ces critères.'
@@ -234,12 +235,12 @@ export const UsersList = ({ users, viewerIsSuperAdmin }: UsersListProps) => {
           </p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-white/5 bg-white/2 backdrop-blur-sm">
+        <div className="glass overflow-x-auto rounded-2xl">
           <Table>
             <TableHeader>
               <TableRow className="border-white/5 hover:bg-transparent">
                 <TableHead
-                  className="cursor-pointer select-none text-xs font-semibold uppercase tracking-wider text-zinc-400 hover:text-zinc-300"
+                  className="cursor-pointer select-none text-xs font-medium text-zinc-400 hover:text-zinc-300"
                   onSort={() => handleSort('user')}
                   sortDirection={
                     sort.key === 'user' ? sort.direction : undefined
@@ -248,7 +249,7 @@ export const UsersList = ({ users, viewerIsSuperAdmin }: UsersListProps) => {
                   Utilisateur {sortIndicator('user')}
                 </TableHead>
                 <TableHead
-                  className="hidden cursor-pointer select-none text-xs font-semibold uppercase tracking-wider text-zinc-400 hover:text-zinc-300 sm:table-cell"
+                  className="hidden cursor-pointer select-none text-xs font-medium text-zinc-400 hover:text-zinc-300 sm:table-cell"
                   onSort={() => handleSort('role')}
                   sortDirection={
                     sort.key === 'role' ? sort.direction : undefined
@@ -257,16 +258,16 @@ export const UsersList = ({ users, viewerIsSuperAdmin }: UsersListProps) => {
                   Rôle {sortIndicator('role')}
                 </TableHead>
                 <TableHead
-                  className="hidden cursor-pointer select-none text-xs font-semibold uppercase tracking-wider text-zinc-400 hover:text-zinc-300 md:table-cell"
+                  className="hidden cursor-pointer select-none text-xs font-medium text-zinc-400 hover:text-zinc-300 md:table-cell"
                   onSort={() => handleSort('createdAt')}
                   sortDirection={
                     sort.key === 'createdAt' ? sort.direction : undefined
                   }
                 >
-                  Inscrit le {sortIndicator('createdAt')}
+                  Compte créé le {sortIndicator('createdAt')}
                 </TableHead>
                 <TableHead
-                  className="hidden cursor-pointer select-none text-xs font-semibold uppercase tracking-wider text-zinc-400 hover:text-zinc-300 lg:table-cell"
+                  className="hidden cursor-pointer select-none text-xs font-medium text-zinc-400 hover:text-zinc-300 lg:table-cell"
                   onSort={() => handleSort('lastLoginAt')}
                   sortDirection={
                     sort.key === 'lastLoginAt' ? sort.direction : undefined
@@ -274,7 +275,7 @@ export const UsersList = ({ users, viewerIsSuperAdmin }: UsersListProps) => {
                 >
                   Dernière connexion {sortIndicator('lastLoginAt')}
                 </TableHead>
-                <TableHead className="w-10 text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                <TableHead className="w-10 text-xs font-medium text-zinc-400">
                   <span className="sr-only">Actions</span>
                 </TableHead>
               </TableRow>
@@ -303,22 +304,25 @@ export const UsersList = ({ users, viewerIsSuperAdmin }: UsersListProps) => {
                         )}
                       </div>
                       <div className="min-w-0">
-                        <Link
-                          href={ROUTES.ADMIN_USER_DETAIL(user.id)}
-                          className="inline-flex items-center text-sm font-semibold text-white hover:text-blue-300"
-                        >
-                          {user.name}
-                        </Link>
-                        <p className="text-xs text-zinc-400">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Link
+                            href={ROUTES.ADMIN_USER_DETAIL(user.id)}
+                            className="inline-flex items-center text-sm font-semibold text-white hover:text-blue-300"
+                          >
+                            {user.displayName || user.name}
+                          </Link>
                           {isRowBanned(user) && (
-                            <OctagonX
-                              className="ml-1.5 inline size-3 text-red-400"
-                              aria-label="Banni"
+                            <StatusBadge
+                              meta={{ label: 'Banni', tone: 'danger' }}
+                              icon={<OctagonX aria-hidden="true" />}
                             />
                           )}
-                        </p>
-                        <p className="truncate text-xs text-zinc-400">
-                          {user.email}
+                          <span className="sm:hidden">
+                            <RoleBadge role={user.role} />
+                          </span>
+                        </div>
+                        <p className="max-w-56 truncate text-xs text-zinc-400 lg:max-w-72">
+                          @{user.name} · {user.email}
                         </p>
                       </div>
                     </div>
@@ -329,7 +333,7 @@ export const UsersList = ({ users, viewerIsSuperAdmin }: UsersListProps) => {
                   </TableCell>
 
                   <TableCell className="hidden md:table-cell">
-                    <span className="text-xs text-zinc-400">
+                    <span className="text-xs tabular-nums text-zinc-400">
                       {formatShortDate(user.createdAt)}
                     </span>
                   </TableCell>

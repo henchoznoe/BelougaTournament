@@ -63,7 +63,7 @@ export const TournamentFormFields = ({
 
   return (
     <div className={SECTION_CLASSES}>
-      <SectionHeader icon={Settings} title="Champs personnalisés" />
+      <SectionHeader icon={Settings} section="fields" />
 
       {fieldsLocked && (
         <div className="mb-4 flex items-center gap-2 rounded-lg bg-amber-500/5 px-3 py-2 text-xs text-amber-400">

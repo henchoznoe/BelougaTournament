@@ -159,7 +159,7 @@ describe('promoteToAdmin', () => {
 
     expect(await promoteToAdmin({ userId: VALID_UUID })).toEqual({
       success: false,
-      message: 'Unauthorized',
+      message: "Vous n'avez pas les droits pour cette action.",
     })
   })
 
@@ -218,7 +218,7 @@ describe('promoteToAdmin', () => {
     expect(await promoteToAdmin({ userId: VALID_UUID })).toEqual({
       success: false,
       message:
-        'Alice est actuellement banni. Levez le ban avant de promouvoir.',
+        'Alice est actuellement banni. Levez le bannissement avant de le promouvoir.',
     })
   })
 })
@@ -244,7 +244,7 @@ describe('demoteAdmin', () => {
 
     const result = await demoteAdmin({ userId: OTHER_UUID })
 
-    expect(result).toEqual({ success: true, message: 'Bob a été rétrogradé.' })
+    expect(result).toEqual({ success: true, message: "Bob n'est plus admin." })
     expect(mockUserUpdate).toHaveBeenCalledWith({
       where: { id: OTHER_UUID },
       data: { role: Role.USER },

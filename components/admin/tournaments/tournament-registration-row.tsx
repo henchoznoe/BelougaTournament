@@ -29,6 +29,7 @@ import {
   EditFieldsDialog,
   RefundRegistrationDialog,
 } from '@/components/admin/tournaments/tournament-registration-dialogs'
+import { AdminLink as Link } from '@/components/admin/ui/admin-link'
 import { RegistrationDetailSheet } from '@/components/admin/ui/registration-detail-sheet'
 import { StatusBadge } from '@/components/admin/ui/status-badge'
 import { Button } from '@/components/ui/button'
@@ -39,7 +40,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { PendingLink as Link } from '@/components/ui/pending-link'
 import { TableCell, TableRow } from '@/components/ui/table'
 import {
   PAYMENT_STATUS_META,
@@ -53,7 +53,7 @@ import type {
   TournamentRegistrationItem,
 } from '@/lib/types/tournament'
 import { cn } from '@/lib/utils/cn'
-import { formatCentimes, formatDate } from '@/lib/utils/formatting'
+import { formatCentimes, formatShortDate } from '@/lib/utils/formatting'
 import { isActiveRegistration } from '@/lib/utils/registration-status'
 import { parseFieldValues } from '@/lib/utils/tournament-helpers'
 import {
@@ -255,7 +255,7 @@ export const RegistrationRow = ({
             '[&>td:not(:last-child)]:opacity-60',
         )}
       >
-        <TableCell className="w-8">
+        <TableCell className="hidden w-8 sm:table-cell">
           {hasFieldValues && (
             <button
               type="button"
@@ -293,6 +293,21 @@ export const RegistrationRow = ({
             )}
             <span className="font-medium text-zinc-200">{displayName}</span>
           </Link>
+          {/* Columns hidden on small screens are summarised under the name. */}
+          {(isPaid || registration.team) && (
+            <div className="mt-1 flex flex-wrap items-center gap-1.5 sm:hidden">
+              {isPaid && (
+                <StatusBadge
+                  meta={PAYMENT_STATUS_META[registration.paymentStatus]}
+                />
+              )}
+              {registration.team && (
+                <span className="text-xs text-zinc-400">
+                  {registration.team.name}
+                </span>
+              )}
+            </div>
+          )}
         </TableCell>
         {isTeam && (
           <TableCell className="hidden md:table-cell">
@@ -331,7 +346,7 @@ export const RegistrationRow = ({
         </TableCell>
         {isPaid && (
           <TableCell className="hidden sm:table-cell">
-            <div className="flex flex-col gap-1">
+            <div className="flex flex-col items-start gap-1">
               <StatusBadge
                 meta={PAYMENT_STATUS_META[registration.paymentStatus]}
               />
@@ -348,8 +363,8 @@ export const RegistrationRow = ({
             </div>
           </TableCell>
         )}
-        <TableCell className="hidden text-sm text-zinc-400 lg:table-cell">
-          {formatDate(registration.createdAt)}
+        <TableCell className="hidden whitespace-nowrap text-sm tabular-nums text-zinc-400 lg:table-cell">
+          {formatShortDate(registration.createdAt)}
         </TableCell>
         <TableCell className="w-10">
           <RowActions

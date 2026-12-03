@@ -7,7 +7,7 @@
  */
 
 import { Handshake, Swords, Users } from 'lucide-react'
-import { PendingLink as Link } from '@/components/ui/pending-link'
+import { AdminLink as Link } from '@/components/admin/ui/admin-link'
 import { ROUTES } from '@/lib/config/routes'
 import type { DashboardStats } from '@/lib/types/dashboard'
 import { pluralize } from '@/lib/utils/formatting'
@@ -26,8 +26,8 @@ const STAT_CARDS = [
     getValue: (s: DashboardStats) => s.users.total,
     getDetail: (s: DashboardStats) =>
       `${s.users.admins} admin${pluralize(s.users.admins)} · ${s.users.superAdmins} super admin${pluralize(s.users.superAdmins)} · ${s.users.banned} banni${pluralize(s.users.banned)}`,
-    color: 'text-emerald-400',
-    bg: 'bg-emerald-500/10',
+    color: 'text-blue-400',
+    bg: 'bg-brand/10',
   },
   {
     key: 'tournaments',
@@ -38,7 +38,7 @@ const STAT_CARDS = [
     getDetail: (s: DashboardStats) =>
       `${s.tournaments.byStatus[TournamentStatus.PUBLISHED]} publié${pluralize(s.tournaments.byStatus[TournamentStatus.PUBLISHED])} · ${s.tournaments.byStatus[TournamentStatus.DRAFT]} brouillon${pluralize(s.tournaments.byStatus[TournamentStatus.DRAFT])} · ${s.tournaments.byStatus[TournamentStatus.ARCHIVED]} archivé${pluralize(s.tournaments.byStatus[TournamentStatus.ARCHIVED])}`,
     color: 'text-blue-400',
-    bg: 'bg-blue-500/10',
+    bg: 'bg-brand/10',
   },
   {
     key: 'sponsors',
@@ -48,8 +48,8 @@ const STAT_CARDS = [
     getValue: (s: DashboardStats) => s.sponsors.total,
     getDetail: (s: DashboardStats) =>
       `${s.sponsors.enabled} actif${pluralize(s.sponsors.enabled)} · ${s.sponsors.disabled} inactif${pluralize(s.sponsors.disabled)}`,
-    color: 'text-amber-400',
-    bg: 'bg-amber-500/10',
+    color: 'text-blue-400',
+    bg: 'bg-brand/10',
   },
 ] as const
 
@@ -66,12 +66,10 @@ export const DashboardStatsCards = ({ stats }: DashboardStatsProps) => {
             key={card.key}
             href={card.href}
             aria-label={`Voir les ${card.label.toLowerCase()}`}
-            className="cursor-pointer rounded-2xl border border-white/5 bg-white/2 p-5 backdrop-blur-sm transition-colors hover:border-white/10"
+            className="glass cursor-pointer rounded-2xl p-5 transition-colors hover:border-white/10"
           >
             <div className="flex items-center justify-between">
-              <p className="text-xs font-medium uppercase tracking-wider text-zinc-400">
-                {card.label}
-              </p>
+              <p className="text-xs font-medium text-zinc-400">{card.label}</p>
               <div className={`rounded-lg p-2 ${card.bg}`}>
                 <Icon className={`size-4 ${card.color}`} />
               </div>

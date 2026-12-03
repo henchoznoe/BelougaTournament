@@ -7,6 +7,7 @@
  */
 
 import { Fragment } from 'react'
+import { AdminLink as Link } from '@/components/admin/ui/admin-link'
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -15,7 +16,6 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb'
-import { PendingLink as Link } from '@/components/ui/pending-link'
 import { ADMIN_ROOT_SEGMENT } from '@/lib/config/admin-nav'
 
 interface BreadcrumbSegment {

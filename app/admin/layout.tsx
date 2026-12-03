@@ -6,10 +6,12 @@
  * Copyright (c) 2026 Noé Henchoz
  */
 
+import { cookies } from 'next/headers'
 import { Suspense } from 'react'
 import { AdminShell } from '@/components/admin/ui/admin-shell'
 import { AdminShellSkeleton } from '@/components/admin/ui/admin-shell-skeleton'
 import { AdminGuard } from '@/components/public/auth/admin-guard'
+import { ADMIN_MENU_COOKIE } from '@/lib/config/constants/admin'
 import { getSession } from '@/lib/services/auth'
 import { getGlobalSettings } from '@/lib/services/settings'
 
@@ -18,13 +20,15 @@ interface AdminLayoutProps {
 }
 
 const AdminShellContent = async ({ children }: Readonly<AdminLayoutProps>) => {
-  const [globalSettings, session] = await Promise.all([
+  const [globalSettings, session, cookieStore] = await Promise.all([
     getGlobalSettings(),
     getSession(),
+    cookies(),
   ])
 
   return (
     <AdminShell
+      initialCollapsed={cookieStore.get(ADMIN_MENU_COOKIE)?.value === 'true'}
       logoUrl={globalSettings.logoUrl}
       sessionUser={session?.user ?? null}
     >

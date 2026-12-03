@@ -161,7 +161,7 @@ export const TournamentFormPayment = ({
 
   return (
     <div className={SECTION_CLASSES}>
-      <SectionHeader icon={CreditCard} title="Type d'inscription" />
+      <SectionHeader icon={CreditCard} section="payment" />
       <div className="space-y-4">
         <div className="flex flex-col gap-4">
           {/* Registration Type */}
@@ -221,7 +221,8 @@ export const TournamentFormPayment = ({
                 htmlFor="tournament-entryFeeAmount"
                 className={LABEL_CLASSES}
               >
-                Prix d&apos;entrée (CHF) * {isEditing && <LockedIndicator />}
+                Frais d&apos;inscription (CHF) *{' '}
+                {isEditing && <LockedIndicator />}
               </Label>
               <Input
                 id="tournament-entryFeeAmount"

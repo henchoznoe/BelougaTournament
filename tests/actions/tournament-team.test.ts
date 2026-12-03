@@ -163,7 +163,7 @@ describe('tournament-team actions', () => {
         }),
       ).toEqual({
         success: false,
-        message: 'Unauthorized',
+        message: "Vous n'avez pas les droits pour cette action.",
       })
     })
 
@@ -288,7 +288,7 @@ describe('tournament-team actions', () => {
         await dissolveTeam({ teamId: TEAM_UUID, tournamentId: TOURN_UUID }),
       ).toEqual({
         success: false,
-        message: 'Unauthorized',
+        message: "Vous n'avez pas les droits pour cette action.",
       })
     })
 

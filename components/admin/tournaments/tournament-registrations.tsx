@@ -178,7 +178,7 @@ export const TournamentRegistrations = ({
 
   return (
     <div className="space-y-4">
-      {pendingCount > 0 && (
+      {view === 'active' && pendingCount > 0 && (
         <div className="flex items-center gap-2 rounded-xl border border-amber-500/20 bg-amber-500/5 px-4 py-3 text-sm text-amber-300">
           <CreditCard className="size-4 shrink-0" aria-hidden="true" />
           {pendingCount} inscription{pluralize(pendingCount)} en attente de
@@ -265,7 +265,7 @@ export const TournamentRegistrations = ({
             <Table>
               <TableHeader>
                 <TableRow className="border-white/5 hover:bg-transparent">
-                  <TableHead className="w-8">
+                  <TableHead className="hidden w-8 sm:table-cell">
                     <span className="sr-only">Champs</span>
                   </TableHead>
                   <TableHead className="text-zinc-400">Joueur</TableHead>

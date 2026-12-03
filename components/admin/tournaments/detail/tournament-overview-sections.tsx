@@ -36,8 +36,8 @@ export const TournamentOverviewSections = ({
     <>
       {/* Rich text sections */}
       {tournament.description && (
-        <div className="rounded-2xl border border-white/5 bg-white/2 p-6 backdrop-blur-sm">
-          <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-zinc-300">
+        <div className="glass rounded-2xl p-6">
+          <h2 className="mb-4 flex items-center gap-2 text-[15px] font-semibold text-white">
             <FileText className="size-4 text-blue-400" />
             Description
           </h2>
@@ -46,8 +46,8 @@ export const TournamentOverviewSections = ({
       )}
 
       {tournament.rules && (
-        <div className="rounded-2xl border border-white/5 bg-white/2 p-6 backdrop-blur-sm">
-          <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-zinc-300">
+        <div className="glass rounded-2xl p-6">
+          <h2 className="mb-4 flex items-center gap-2 text-[15px] font-semibold text-white">
             <Shield className="size-4 text-blue-400" />
             Règles
           </h2>
@@ -56,10 +56,10 @@ export const TournamentOverviewSections = ({
       )}
 
       {tournament.prize && (
-        <div className="rounded-2xl border border-white/5 bg-white/2 p-6 backdrop-blur-sm">
-          <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-zinc-300">
+        <div className="glass rounded-2xl p-6">
+          <h2 className="mb-4 flex items-center gap-2 text-[15px] font-semibold text-white">
             <Trophy className="size-4 text-amber-400" />
-            Prix
+            Récompenses
           </h2>
           <RichText content={tournament.prize} />
         </div>
@@ -67,10 +67,10 @@ export const TournamentOverviewSections = ({
 
       {/* Custom fields listing */}
       {hasCustomFields && (
-        <div className="rounded-2xl border border-white/5 bg-white/2 p-6 backdrop-blur-sm">
-          <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-zinc-300">
+        <div className="glass rounded-2xl p-6">
+          <h2 className="mb-4 flex items-center gap-2 text-[15px] font-semibold text-white">
             <FileText className="size-4 text-blue-400" />
-            Champs personnalisés ({tournament.fields.length})
+            Champs du formulaire ({tournament.fields.length})
           </h2>
           <div className="space-y-2">
             {tournament.fields.map(field => (
@@ -110,10 +110,10 @@ export const TournamentOverviewSections = ({
 
       {/* Toornament stages */}
       {hasToornamentStages && (
-        <div className="rounded-2xl border border-white/5 bg-white/2 p-6 backdrop-blur-sm">
-          <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-zinc-300">
+        <div className="glass rounded-2xl p-6">
+          <h2 className="mb-4 flex items-center gap-2 text-[15px] font-semibold text-white">
             <Layers className="size-4 text-blue-400" />
-            Stages Toornament ({tournament.toornamentStages.length})
+            Phases Toornament ({tournament.toornamentStages.length})
           </h2>
           <div className="space-y-2">
             {tournament.toornamentStages.map(stage => (
@@ -138,8 +138,8 @@ export const TournamentOverviewSections = ({
 
       {/* Tournament images */}
       {tournament.imageUrls.length > 0 && (
-        <div className="rounded-2xl border border-white/5 bg-white/2 p-6 backdrop-blur-sm">
-          <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-zinc-300">
+        <div className="glass rounded-2xl p-6">
+          <h2 className="mb-4 flex items-center gap-2 text-[15px] font-semibold text-white">
             <ImageIcon className="size-4 text-blue-400" />
             Images
           </h2>

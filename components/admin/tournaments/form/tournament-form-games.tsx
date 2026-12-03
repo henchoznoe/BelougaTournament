@@ -72,7 +72,7 @@ export const TournamentFormGames = ({
 
   return (
     <div className={SECTION_CLASSES}>
-      <SectionHeader icon={Gamepad2} title="Jeux" />
+      <SectionHeader icon={Gamepad2} section="games" />
       <div className="space-y-2">
         <Label className={LABEL_CLASSES}>Jeux *</Label>
 
@@ -86,7 +86,7 @@ export const TournamentFormGames = ({
           {games.map((game, index) => (
             <span
               key={game}
-              className="inline-flex items-center gap-1 rounded-md bg-blue-600/20 px-2 py-0.5 text-xs font-medium text-blue-300 border border-blue-500/30"
+              className="inline-flex items-center gap-1 rounded-md bg-brand/15 px-2 py-0.5 text-xs font-medium text-blue-300 border border-brand/30"
             >
               {game}
               <button
@@ -111,7 +111,7 @@ export const TournamentFormGames = ({
             onBlur={() => {
               if (inputValue.trim()) addGame(inputValue)
             }}
-            placeholder={games.length === 0 ? 'Ex: League of Legends' : ''}
+            placeholder={games.length === 0 ? 'Ex. : League of Legends' : ''}
             className="min-w-32 flex-1 bg-transparent text-sm text-zinc-200 placeholder:text-zinc-600 outline-none"
           />
         </div>

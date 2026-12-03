@@ -9,45 +9,37 @@
 'use client'
 
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { AdminSidebar } from '@/components/admin/ui/admin-sidebar'
 import { AdminTopbar } from '@/components/admin/ui/admin-topbar'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { DEFAULT_ASSETS } from '@/lib/config/constants'
+import { ADMIN_MENU_COOKIE } from '@/lib/config/constants/admin'
 import type { AuthSession } from '@/lib/types/auth'
 
 interface AdminShellProps {
+  /** Saved sidebar preference, read from `ADMIN_MENU_COOKIE` by the layout. */
+  initialCollapsed: boolean
   logoUrl: string | null
   sessionUser: AuthSession['user'] | null
   children: React.ReactNode
 }
 
 export const AdminShell = ({
+  initialCollapsed,
   logoUrl,
   sessionUser,
   children,
 }: AdminShellProps) => {
   const [mobileOpen, setMobileOpen] = useState<boolean>(false)
 
-  const [collapsed, setCollapsed] = useState(false)
-  useEffect(() => {
-    try {
-      setCollapsed(
-        localStorage.getItem('belouga:admin-menu-collapsed') === 'true',
-      )
-    } catch {
-      /* Storage may be unavailable. */
-    }
-  }, [])
+  const [collapsed, setCollapsed] = useState(initialCollapsed)
   const toggleSidebar = () =>
     setCollapsed(previous => {
       const next = !previous
-      try {
-        localStorage.setItem('belouga:admin-menu-collapsed', String(next))
-      } catch {
-        /* Keep the in-memory preference. */
-      }
+      // biome-ignore lint/suspicious/noDocumentCookie: a plain preference cookie, read back by the admin layout
+      document.cookie = `${ADMIN_MENU_COOKIE}=${next}; path=/admin; max-age=31536000; samesite=lax`
       return next
     })
 

@@ -69,13 +69,11 @@ export const SettingsForm = ({ settings }: SettingsFormProps) => {
       const result = await updateSettings(data)
 
       if (result.success) {
+        // The toast confirms success; the inline banner is kept for errors only.
         toast.success(result.message)
         allowLeave()
         reset(data)
-        setFeedback({
-          success: true,
-          message: result.message ?? 'Paramètres enregistrés.',
-        })
+        setFeedback(null)
       } else {
         setFeedback({
           success: false,
@@ -96,15 +94,15 @@ export const SettingsForm = ({ settings }: SettingsFormProps) => {
         />
       )}
       {/* Social links + Twitch card */}
-      <div className="rounded-2xl border border-white/5 bg-white/2 p-6 backdrop-blur-sm">
-        <h3 className="text-xs font-semibold uppercase tracking-widest text-zinc-400">
+      <div className="glass rounded-2xl p-6">
+        <h3 className="text-[15px] font-semibold text-white">
           Réseaux sociaux
         </h3>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <SettingsField
             id="discordUrl"
             label="Discord"
-            placeholder="https://discord.gg/..."
+            placeholder="https://discord.gg/…"
             error={errors.discordUrl?.message}
             disabled={isPending}
             {...register('discordUrl')}
@@ -112,7 +110,7 @@ export const SettingsForm = ({ settings }: SettingsFormProps) => {
           <SettingsField
             id="instagramUrl"
             label="Instagram"
-            placeholder="https://instagram.com/..."
+            placeholder="https://instagram.com/…"
             error={errors.instagramUrl?.message}
             disabled={isPending}
             {...register('instagramUrl')}
@@ -120,7 +118,7 @@ export const SettingsForm = ({ settings }: SettingsFormProps) => {
           <SettingsField
             id="tiktokUrl"
             label="TikTok"
-            placeholder="https://tiktok.com/@..."
+            placeholder="https://tiktok.com/@…"
             error={errors.tiktokUrl?.message}
             disabled={isPending}
             {...register('tiktokUrl')}
@@ -128,7 +126,7 @@ export const SettingsForm = ({ settings }: SettingsFormProps) => {
           <SettingsField
             id="youtubeUrl"
             label="YouTube"
-            placeholder="https://youtube.com/@..."
+            placeholder="https://youtube.com/@…"
             error={errors.youtubeUrl?.message}
             disabled={isPending}
             {...register('youtubeUrl')}
@@ -150,7 +148,7 @@ export const SettingsForm = ({ settings }: SettingsFormProps) => {
             <SettingsField
               id="twitchUrl"
               label="URL de la chaîne"
-              placeholder="https://twitch.tv/..."
+              placeholder="https://twitch.tv/…"
               error={errors.twitchUrl?.message}
               disabled={isPending}
               {...register('twitchUrl')}
@@ -160,9 +158,9 @@ export const SettingsForm = ({ settings }: SettingsFormProps) => {
       </div>
 
       {/* Features card */}
-      <div className="rounded-2xl border border-white/5 bg-white/2 p-6 backdrop-blur-sm">
+      <div className="glass rounded-2xl p-6">
         <div>
-          <h3 className="text-xs font-semibold uppercase tracking-widest text-zinc-400">
+          <h3 className="text-[15px] font-semibold text-white">
             Pourquoi participer ?
           </h3>
           <p className="mt-1 text-xs text-zinc-400">
@@ -177,7 +175,7 @@ export const SettingsForm = ({ settings }: SettingsFormProps) => {
             <SettingsField
               id="feature1Title"
               label="Titre"
-              placeholder="Matchmaking Équitable"
+              placeholder="Matchmaking équitable"
               error={errors.feature1Title?.message}
               disabled={isPending}
               {...register('feature1Title')}
@@ -197,7 +195,7 @@ export const SettingsForm = ({ settings }: SettingsFormProps) => {
             <SettingsField
               id="feature2Title"
               label="Titre"
-              placeholder="Format Compétitif"
+              placeholder="Format compétitif"
               error={errors.feature2Title?.message}
               disabled={isPending}
               {...register('feature2Title')}
@@ -217,7 +215,7 @@ export const SettingsForm = ({ settings }: SettingsFormProps) => {
             <SettingsField
               id="feature3Title"
               label="Titre"
-              placeholder="Diffusion en Direct"
+              placeholder="Diffusion en direct"
               error={errors.feature3Title?.message}
               disabled={isPending}
               {...register('feature3Title')}
@@ -235,13 +233,11 @@ export const SettingsForm = ({ settings }: SettingsFormProps) => {
       </div>
 
       {/* Logo card */}
-      <div className="rounded-2xl border border-white/5 bg-white/2 p-6 backdrop-blur-sm">
+      <div className="glass rounded-2xl p-6">
         <div>
-          <h3 className="text-xs font-semibold uppercase tracking-widest text-zinc-400">
-            Logo
-          </h3>
+          <h3 className="text-[15px] font-semibold text-white">Logo</h3>
           <p className="mt-1 text-xs text-zinc-400">
-            Logo du site affiché dans le pied de page. Laisser vide pour
+            Logo du site affiché dans le pied de page. Laissez vide pour
             utiliser le logo par défaut (logo bleu).
           </p>
         </div>
@@ -262,14 +258,14 @@ export const SettingsForm = ({ settings }: SettingsFormProps) => {
         <Button
           type="submit"
           disabled={isPending || !isDirty}
-          className="w-full gap-2 bg-blue-600 text-white hover:bg-blue-500 sm:w-auto"
+          className="w-full gap-2 sm:w-auto"
         >
           {isPending ? (
             <Loader2 className="size-4 animate-spin" />
           ) : (
             <Save className="size-4" />
           )}
-          Sauvegarder
+          Enregistrer
         </Button>
       </div>
     </form>

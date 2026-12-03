@@ -17,11 +17,11 @@ import {
   useListSort,
 } from '@/components/admin/hooks/use-list-sort'
 import { SponsorActionsDropdown } from '@/components/admin/sponsors/sponsor-actions-dropdown'
+import { AdminLink as Link } from '@/components/admin/ui/admin-link'
 import { AdminPagination } from '@/components/admin/ui/admin-pagination'
 import { PendingTableRow } from '@/components/admin/ui/pending-table-row'
 import { StatusBadge } from '@/components/admin/ui/status-badge'
 import { Input } from '@/components/ui/input'
-import { PendingLink as Link } from '@/components/ui/pending-link'
 import {
   Select,
   SelectContent,
@@ -136,7 +136,7 @@ export const SponsorsList = ({ sponsors }: SponsorsListProps) => {
         <div className="relative max-w-xs flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-zinc-400" />
           <Input
-            placeholder="Rechercher un sponsor..."
+            placeholder="Rechercher un sponsor…"
             aria-label="Rechercher un sponsor"
             value={search}
             onChange={e => handleSearch(e.target.value)}
@@ -147,12 +147,12 @@ export const SponsorsList = ({ sponsors }: SponsorsListProps) => {
           <Select value={statusFilter} onValueChange={handleStatusFilter}>
             <SelectTrigger
               aria-label="Filtrer par statut"
-              className="w-28 border-white/10 bg-white/5 text-zinc-200"
+              className="w-40 border-white/10 bg-white/5 text-zinc-200"
             >
               <SelectValue placeholder="Statut" />
             </SelectTrigger>
             <SelectContent className="border-white/10 bg-zinc-950">
-              <SelectItem value="all">Tous</SelectItem>
+              <SelectItem value="all">Tous les statuts</SelectItem>
               <SelectItem value="enabled">
                 {SPONSOR_STATUS_META.active.label}
               </SelectItem>
@@ -171,17 +171,17 @@ export const SponsorsList = ({ sponsors }: SponsorsListProps) => {
         </span>
 
         <span className="text-emerald-400">
-          {enabledCount} activé{pluralize(enabledCount)}
+          {enabledCount} actif{pluralize(enabledCount)}
         </span>
 
         <span className="text-zinc-400">
-          {disabledCount} désactivé{pluralize(disabledCount)}
+          {disabledCount} inactif{pluralize(disabledCount)}
         </span>
       </div>
 
       {/* Table or empty state */}
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-white/5 bg-white/2 p-8 text-center backdrop-blur-sm">
+        <div className="glass rounded-2xl p-8 text-center">
           <p className="text-sm text-zinc-400">
             {search || statusFilter !== 'all'
               ? 'Aucun sponsor trouvé pour ces critères.'
@@ -189,12 +189,12 @@ export const SponsorsList = ({ sponsors }: SponsorsListProps) => {
           </p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-white/5 bg-white/2 backdrop-blur-sm">
+        <div className="glass overflow-x-auto rounded-2xl">
           <Table>
             <TableHeader>
               <TableRow className="border-white/5 hover:bg-transparent">
                 <TableHead
-                  className="cursor-pointer select-none text-xs font-semibold uppercase tracking-wider text-zinc-400 transition-colors hover:text-zinc-300"
+                  className="cursor-pointer select-none text-xs font-medium text-zinc-400 transition-colors hover:text-zinc-300"
                   onSort={() => handleSort('name')}
                   sortDirection={
                     sort.key === 'name' ? sort.direction : undefined
@@ -202,20 +202,20 @@ export const SponsorsList = ({ sponsors }: SponsorsListProps) => {
                 >
                   Nom {sortIndicator('name')}
                 </TableHead>
-                <TableHead className="hidden text-xs font-semibold uppercase tracking-wider text-zinc-400 sm:table-cell">
-                  Lien
+                <TableHead className="hidden text-xs font-medium text-zinc-400 sm:table-cell">
+                  Site web
                 </TableHead>
                 <TableHead
-                  className="hidden cursor-pointer select-none text-xs font-semibold uppercase tracking-wider text-zinc-400 transition-colors hover:text-zinc-300 sm:table-cell"
+                  className="hidden cursor-pointer select-none text-xs font-medium text-zinc-400 transition-colors hover:text-zinc-300 sm:table-cell"
                   onSort={() => handleSort('supportedSince')}
                   sortDirection={
                     sort.key === 'supportedSince' ? sort.direction : undefined
                   }
                 >
-                  Depuis {sortIndicator('supportedSince')}
+                  Partenaire depuis {sortIndicator('supportedSince')}
                 </TableHead>
                 <TableHead
-                  className="hidden cursor-pointer select-none text-xs font-semibold uppercase tracking-wider text-zinc-400 transition-colors hover:text-zinc-300 md:table-cell"
+                  className="hidden cursor-pointer select-none text-xs font-medium text-zinc-400 transition-colors hover:text-zinc-300 md:table-cell"
                   onSort={() => handleSort('enabled')}
                   sortDirection={
                     sort.key === 'enabled' ? sort.direction : undefined

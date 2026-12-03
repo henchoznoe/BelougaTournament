@@ -11,6 +11,12 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { ADMIN_ROUTE_ROLES } from '@/lib/config/routes'
 import type { AuthSession } from '@/lib/types/auth'
+import {
+  CLIENT_IP_HEADER,
+  CLIENT_IP_SIGNATURE_HEADER,
+  readClientIp,
+  signClientIp,
+} from '@/lib/utils/forwarded-client-ip'
 import { isRoleValue, satisfiesRole } from '@/lib/utils/role'
 import { Role } from '@/prisma/generated/prisma/enums'
 
@@ -40,6 +46,28 @@ const SORTED_ROUTE_ENTRIES = Object.entries(ADMIN_ROUTE_ROLES).sort(
 const TRUSTED_BASE_URL =
   process.env.BETTER_AUTH_URL ?? process.env.NEXT_PUBLIC_APP_URL
 
+/** Signs the forwarded visitor IP (see `lib/utils/forwarded-client-ip.ts`). */
+const AUTH_SECRET = process.env.BETTER_AUTH_SECRET
+
+/**
+ * Headers for the session lookup: the cookie, plus the visitor IP signed with
+ * the auth secret so Better Auth rate limits each visitor separately instead of
+ * putting every admin navigation in the server's own bucket.
+ */
+const sessionRequestHeaders = async (
+  request: NextRequest,
+): Promise<Record<string, string>> => {
+  const headers: Record<string, string> = {
+    cookie: request.headers.get('cookie') ?? '',
+  }
+  const ip = readClientIp(request.headers)
+  if (ip && AUTH_SECRET) {
+    headers[CLIENT_IP_HEADER] = ip
+    headers[CLIENT_IP_SIGNATURE_HEADER] = await signClientIp(ip, AUTH_SECRET)
+  }
+  return headers
+}
+
 /** Fetch the active session from the trusted BetterAuth session endpoint. */
 const fetchSession = async (
   request: NextRequest,
@@ -48,7 +76,7 @@ const fetchSession = async (
   try {
     const response = await fetch(
       new URL('/api/auth/get-session', TRUSTED_BASE_URL),
-      { headers: { cookie: request.headers.get('cookie') ?? '' } },
+      { headers: await sessionRequestHeaders(request) },
     )
     if (!response.ok) return null
     return (await response.json()) as AuthSession

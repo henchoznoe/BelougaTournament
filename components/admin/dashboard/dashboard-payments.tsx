@@ -15,7 +15,7 @@ import {
   TrendingDown,
   Wallet,
 } from 'lucide-react'
-import { PendingLink as Link } from '@/components/ui/pending-link'
+import { AdminLink as Link } from '@/components/admin/ui/admin-link'
 import { ROUTES } from '@/lib/config/routes'
 import type { PaymentStats } from '@/lib/types/dashboard'
 import { formatCentimes, pluralize } from '@/lib/utils/formatting'
@@ -26,10 +26,10 @@ interface DashboardPaymentsProps {
 
 export const DashboardPayments = ({ payments }: DashboardPaymentsProps) => {
   return (
-    <div className="flex flex-col rounded-2xl border border-white/5 bg-white/2 p-6 backdrop-blur-sm">
+    <div className="glass flex flex-col rounded-2xl p-6">
       <div className="mb-4 flex items-center gap-2">
-        <Wallet className="size-4 text-amber-400" />
-        <h2 className="text-sm font-semibold text-white">Finances</h2>
+        <Wallet className="size-4 text-blue-400" aria-hidden="true" />
+        <h2 className="text-[15px] font-semibold text-white">Finances</h2>
       </div>
 
       {/* KPI cards — row 1: gross, refunds, net capital */}
@@ -39,7 +39,7 @@ export const DashboardPayments = ({ payments }: DashboardPaymentsProps) => {
             <CreditCard className="size-3" />
             Total encaissé
           </div>
-          <p className="mt-1 text-lg font-semibold text-emerald-400">
+          <p className="mt-1 text-lg font-semibold tabular-nums text-emerald-400">
             {formatCentimes(payments.totalRevenue)}
           </p>
           <p className="mt-0.5 text-xs text-zinc-400">
@@ -53,7 +53,7 @@ export const DashboardPayments = ({ payments }: DashboardPaymentsProps) => {
             <ArrowDownRight className="size-3" />
             Remboursé
           </div>
-          <p className="mt-1 text-lg font-semibold text-red-400">
+          <p className="mt-1 text-lg font-semibold tabular-nums text-sky-400">
             {formatCentimes(payments.totalRefunded)}
           </p>
           <p className="mt-0.5 text-xs text-zinc-400">
@@ -71,7 +71,7 @@ export const DashboardPayments = ({ payments }: DashboardPaymentsProps) => {
             {formatCentimes(payments.netRevenue)}
           </p>
           <p className="mt-0.5 text-xs text-zinc-400">
-            = encaissé − remboursements − frais Stripe
+            Encaissé − remboursements − frais Stripe
           </p>
         </div>
       </div>
@@ -83,7 +83,7 @@ export const DashboardPayments = ({ payments }: DashboardPaymentsProps) => {
             <HandHeart className="size-3" />
             Dons
           </div>
-          <p className="mt-1 text-lg font-semibold text-violet-400">
+          <p className="mt-1 text-lg font-semibold tabular-nums text-violet-400">
             {formatCentimes(payments.totalDonations)}
           </p>
           <p className="mt-0.5 text-xs text-zinc-400">
@@ -111,7 +111,7 @@ export const DashboardPayments = ({ payments }: DashboardPaymentsProps) => {
             <TrendingDown className="size-3" />
             Frais Stripe
           </div>
-          <p className="mt-1 text-lg font-semibold text-amber-400">
+          <p className="mt-1 text-lg font-semibold tabular-nums text-zinc-200">
             {formatCentimes(payments.totalStripeFees)}
           </p>
           <p className="mt-0.5 text-xs text-zinc-400">coûts de transaction</p>
@@ -138,7 +138,7 @@ export const DashboardPayments = ({ payments }: DashboardPaymentsProps) => {
                 <p className="mt-0.5 text-xs text-zinc-400">
                   {t.paidCount} paiement{pluralize(t.paidCount)}
                   {t.refundedCount > 0 && (
-                    <span className="text-red-400/70">
+                    <span className="text-sky-400/80">
                       {' '}
                       · {t.refundedCount} remboursement
                       {pluralize(t.refundedCount)}
@@ -164,7 +164,7 @@ export const DashboardPayments = ({ payments }: DashboardPaymentsProps) => {
                   {formatCentimes(t.revenue)}
                 </p>
                 {t.refunded > 0 && (
-                  <p className="text-xs text-red-400/70">
+                  <p className="text-xs tabular-nums text-sky-400/80">
                     -{formatCentimes(t.refunded)}
                   </p>
                 )}

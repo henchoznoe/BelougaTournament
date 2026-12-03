@@ -21,17 +21,7 @@ import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/admin/ui/confirm-dialog'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog'
+import { getUserActionCopy } from '@/components/admin/users/user-action-copy'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -112,14 +102,7 @@ export const UserRoleBadge = ({ user, isSuperAdmin }: UserRoleBadgeProps) => {
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title={`${actionLabel} ?`}
-        description={
-          isAdmin
-            ? `${name} perd l'accès à l'administration.`
-            : `${name} obtient l'accès à l'administration.`
-        }
-        consequences={['Ses sessions sont fermées : il devra se reconnecter.']}
-        confirmLabel={actionLabel}
+        {...getUserActionCopy(isAdmin ? 'demote' : 'promote', name)}
         onConfirm={handleToggle}
         isPending={isPending}
       />
@@ -142,6 +125,7 @@ export const UserDetailActions = ({
   const [isPending, startTransition] = useTransition()
   const [editOpen, setEditOpen] = useState(false)
   const [banOpen, setBanOpen] = useState(false)
+  const [deleteOpen, setDeleteOpen] = useState(false)
   const [displayName, setDisplayName] = useState(user.displayName || '')
 
   const canDelete = isSuperAdmin && user.role === Role.USER
@@ -163,6 +147,8 @@ export const UserDetailActions = ({
     })
   }
 
+  const deleteCopy = getUserActionCopy('delete', user.displayName || user.name)
+
   const handleDelete = () => {
     startTransition(async () => {
       const result = await deleteUser({ userId: user.id })
@@ -171,6 +157,7 @@ export const UserDetailActions = ({
         router.push(ROUTES.ADMIN_USERS)
       } else {
         toast.error(result.message ?? 'Une erreur est survenue.')
+        setDeleteOpen(false)
       }
     })
   }
@@ -228,14 +215,14 @@ export const UserDetailActions = ({
             onClick={() => setBanOpen(true)}
             className={cn(
               isBanned
-                ? 'border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10'
+                ? 'text-zinc-200'
                 : 'border-red-500/30 text-red-400 hover:bg-red-500/10',
             )}
           >
             {isBanned ? (
               <>
                 <Unlock className="size-4" />
-                Banni
+                Gérer le bannissement
               </>
             ) : (
               <>
@@ -250,31 +237,23 @@ export const UserDetailActions = ({
 
       {/* Delete button */}
       {canDelete && (
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button variant="destructive" size="sm">
-              <Trash2 className="size-4" />
-              Supprimer
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Supprimer {user.name} ?</AlertDialogTitle>
-              <AlertDialogDescription>
-                Cette action est irréversible. L&apos;utilisateur et toutes ses
-                données associées (inscriptions, équipes, etc.) seront
-                définitivement supprimés.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Annuler</AlertDialogCancel>
-              <AlertDialogAction onClick={handleDelete} disabled={isPending}>
-                {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
-                Supprimer
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <>
+          <Button
+            variant="destructive"
+            size="sm"
+            onClick={() => setDeleteOpen(true)}
+          >
+            <Trash2 className="size-4" />
+            Supprimer
+          </Button>
+          <ConfirmDialog
+            open={deleteOpen}
+            onOpenChange={setDeleteOpen}
+            {...deleteCopy}
+            onConfirm={handleDelete}
+            isPending={isPending}
+          />
+        </>
       )}
     </div>
   )

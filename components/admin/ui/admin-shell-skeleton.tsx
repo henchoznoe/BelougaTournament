@@ -77,7 +77,7 @@ export const AdminShellSkeleton = () => {
               {Array.from({ length: 3 }).map((_, i) => (
                 <div
                   key={`stat-${i.toString()}`}
-                  className="rounded-2xl border border-white/5 bg-white/2 p-5 backdrop-blur-sm"
+                  className="glass rounded-2xl p-5"
                 >
                   <Skeleton className="h-3 w-28 rounded bg-zinc-800" />
                   <Skeleton className="mt-3 h-8 w-12 rounded bg-zinc-800" />
@@ -91,7 +91,7 @@ export const AdminShellSkeleton = () => {
               {Array.from({ length: 2 }).map((_, i) => (
                 <div
                   key={`panel-${i.toString()}`}
-                  className="rounded-2xl border border-white/5 bg-white/2 p-6 backdrop-blur-sm"
+                  className="glass rounded-2xl p-6"
                 >
                   <div className="mb-4 flex items-center gap-2">
                     <Skeleton className="size-4 rounded bg-zinc-800" />

@@ -12,8 +12,8 @@ import { ArrowLeft, LogOut, Menu } from 'lucide-react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useLogout } from '@/components/admin/hooks/use-logout'
+import { AdminLink as Link } from '@/components/admin/ui/admin-link'
 import { Button } from '@/components/ui/button'
-import { PendingLink as Link } from '@/components/ui/pending-link'
 import {
   Tooltip,
   TooltipContent,
@@ -43,7 +43,7 @@ export const AdminTopbar = ({
   return (
     <header className="flex h-16 shrink-0 items-center justify-between border-b border-white/5 bg-zinc-950/80 px-4 backdrop-blur-xl md:px-6">
       <div className="flex min-w-0 items-center gap-3">
-        <span className="hidden text-sm font-semibold text-zinc-300 sm:inline">
+        <span className="hidden text-[15px] font-semibold text-white sm:inline">
           Administration
         </span>
         <Button

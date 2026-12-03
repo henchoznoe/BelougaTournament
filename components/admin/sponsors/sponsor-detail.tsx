@@ -24,10 +24,10 @@ import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
+import { AdminLink as Link } from '@/components/admin/ui/admin-link'
 import { ConfirmDialog } from '@/components/admin/ui/confirm-dialog'
 import { StatusBadge } from '@/components/admin/ui/status-badge'
 import { Button } from '@/components/ui/button'
-import { PendingLink as Link } from '@/components/ui/pending-link'
 import { deleteSponsor, toggleSponsorStatus } from '@/lib/actions/sponsors'
 import { sponsorStatus } from '@/lib/config/constants/admin-labels'
 import { ROUTES } from '@/lib/config/routes'
@@ -143,7 +143,7 @@ const SponsorImageGallery = ({ imageUrls, name }: SponsorImageGalleryProps) => {
 
   if (imageUrls.length === 0) {
     return (
-      <div className="flex h-48 items-center justify-center rounded-2xl border border-white/5 bg-white/2">
+      <div className="glass flex h-48 items-center justify-center rounded-2xl">
         <p className="text-sm text-zinc-500">Aucune image</p>
       </div>
     )
@@ -152,7 +152,7 @@ const SponsorImageGallery = ({ imageUrls, name }: SponsorImageGalleryProps) => {
   return (
     <div className="space-y-3">
       {/* Main image */}
-      <div className="relative aspect-32/9 overflow-hidden rounded-2xl border border-white/5 bg-white/2">
+      <div className="glass relative aspect-32/9 overflow-hidden rounded-2xl">
         <Image
           src={imageUrls[selectedIndex]}
           alt={`${name} — image ${selectedIndex + 1}`}
@@ -207,8 +207,8 @@ export const SponsorDetail = ({ sponsor }: SponsorDetailProps) => {
       {/* Info cards */}
       <div className="grid gap-4 sm:grid-cols-2">
         {/* Informations card */}
-        <div className="rounded-2xl border border-white/5 bg-white/2 p-6 backdrop-blur-sm">
-          <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-zinc-300">
+        <div className="glass rounded-2xl p-6">
+          <h2 className="mb-4 flex items-center gap-2 text-[15px] font-semibold text-white">
             <Info className="size-4 text-blue-400" />
             Informations
           </h2>
@@ -256,8 +256,8 @@ export const SponsorDetail = ({ sponsor }: SponsorDetailProps) => {
         </div>
 
         {/* Dates card */}
-        <div className="rounded-2xl border border-white/5 bg-white/2 p-6 backdrop-blur-sm">
-          <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-zinc-300">
+        <div className="glass rounded-2xl p-6">
+          <h2 className="mb-4 flex items-center gap-2 text-[15px] font-semibold text-white">
             <Calendar className="size-4 text-blue-400" />
             Dates
           </h2>

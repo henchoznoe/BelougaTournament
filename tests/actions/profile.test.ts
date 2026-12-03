@@ -80,7 +80,7 @@ describe('updateProfile', () => {
 
     expect(await updateProfile({ displayName: 'Alice' })).toEqual({
       success: false,
-      message: 'Unauthorized',
+      message: "Vous n'avez pas les droits pour cette action.",
     })
   })
 
@@ -113,7 +113,9 @@ describe('updateProfile', () => {
     const result = await updateProfile({ displayName: 'A' })
 
     expect(result.success).toBe(false)
-    expect(result.message).toBe('Validation error')
+    expect(result.message).toBe(
+      'Certaines données sont invalides. Vérifiez le formulaire.',
+    )
     expect(result.errors).toBeDefined()
   })
 
@@ -121,7 +123,9 @@ describe('updateProfile', () => {
     const result = await updateProfile({ displayName: 'A'.repeat(33) })
 
     expect(result.success).toBe(false)
-    expect(result.message).toBe('Validation error')
+    expect(result.message).toBe(
+      'Certaines données sont invalides. Vérifiez le formulaire.',
+    )
   })
 
   it('returns validation error when displayName is missing', async () => {
@@ -129,7 +133,9 @@ describe('updateProfile', () => {
     const result = await updateProfile({})
 
     expect(result.success).toBe(false)
-    expect(result.message).toBe('Validation error')
+    expect(result.message).toBe(
+      'Certaines données sont invalides. Vérifiez le formulaire.',
+    )
   })
 
   it('returns Internal server error when prisma update throws', async () => {
@@ -137,7 +143,10 @@ describe('updateProfile', () => {
 
     const result = await updateProfile({ displayName: 'Alice' })
 
-    expect(result).toEqual({ success: false, message: 'Internal server error' })
+    expect(result).toEqual({
+      success: false,
+      message: 'Une erreur interne est survenue. Réessayez.',
+    })
   })
 })
 
@@ -157,7 +166,7 @@ describe('updateProfileVisibility', () => {
 
     expect(await updateProfileVisibility({ isPublic: true })).toEqual({
       success: false,
-      message: 'Unauthorized',
+      message: "Vous n'avez pas les droits pour cette action.",
     })
   })
 
@@ -192,7 +201,9 @@ describe('updateProfileVisibility', () => {
     const result = await updateProfileVisibility({ isPublic: 'not-a-boolean' })
 
     expect(result.success).toBe(false)
-    expect(result.message).toBe('Validation error')
+    expect(result.message).toBe(
+      'Certaines données sont invalides. Vérifiez le formulaire.',
+    )
   })
 
   it('returns Internal server error when prisma update throws', async () => {
@@ -200,6 +211,9 @@ describe('updateProfileVisibility', () => {
 
     const result = await updateProfileVisibility({ isPublic: true })
 
-    expect(result).toEqual({ success: false, message: 'Internal server error' })
+    expect(result).toEqual({
+      success: false,
+      message: 'Une erreur interne est survenue. Réessayez.',
+    })
   })
 })

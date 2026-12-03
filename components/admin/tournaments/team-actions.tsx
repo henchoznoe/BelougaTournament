@@ -20,6 +20,7 @@ import {
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
+import { AdminLink as Link } from '@/components/admin/ui/admin-link'
 import { ConfirmDialog } from '@/components/admin/ui/confirm-dialog'
 import { Button } from '@/components/ui/button'
 import {
@@ -39,7 +40,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { PendingLink as Link } from '@/components/ui/pending-link'
 import {
   adminDeleteTeamLogo,
   adminPromoteCaptain,
@@ -227,7 +227,7 @@ export const DissolveTeamButton = ({
       >
         <Trash2 className="size-3.5" />
         <span className={showLabel ? undefined : 'hidden sm:inline'}>
-          Dissoudre l'équipe
+          {showLabel ? "Dissoudre l'équipe" : 'Dissoudre'}
         </span>
       </Button>
       <ConfirmDialog

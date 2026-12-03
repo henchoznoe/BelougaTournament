@@ -7,7 +7,10 @@
  */
 
 import { Lock } from 'lucide-react'
-import { cn } from '@/lib/utils/cn'
+import {
+  TOURNAMENT_FORM_SECTIONS,
+  type TournamentFormSectionId,
+} from '@/lib/config/constants/form-sections'
 
 // ─── Styling constants ──────────────────────────────────────────────────────
 
@@ -22,20 +25,24 @@ export const SECTION_CLASSES = 'surface-card'
 
 interface SectionHeaderProps {
   icon: React.ComponentType<{ className?: string }>
-  title: string
-  color?: string
+  /** Title and hint come from the form table of contents, so both always match. */
+  section: TournamentFormSectionId
 }
 
-export const SectionHeader = ({
-  icon: Icon,
-  title,
-  color = 'text-blue-400',
-}: SectionHeaderProps) => (
-  <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-zinc-300">
-    <Icon className={cn('size-4', color)} />
-    {title}
-  </h2>
-)
+export const SectionHeader = ({ icon: Icon, section }: SectionHeaderProps) => {
+  const meta = TOURNAMENT_FORM_SECTIONS.find(item => item.id === section)
+  return (
+    <div className="mb-4 space-y-1">
+      <h2 className="flex items-center gap-2 text-[15px] font-semibold text-white">
+        <Icon className="size-4 text-blue-400" aria-hidden="true" />
+        {meta?.label}
+      </h2>
+      {meta?.hint && (
+        <p className="max-w-prose text-xs text-zinc-400">{meta.hint}</p>
+      )}
+    </div>
+  )
+}
 
 // ─── Locked Field Indicator ─────────────────────────────────────────────────
 

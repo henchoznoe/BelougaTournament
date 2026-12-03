@@ -17,11 +17,12 @@ import { updateTournamentStatus } from '@/lib/actions/tournaments'
 import { ROUTES } from '@/lib/config/routes'
 import type { TournamentDetail } from '@/lib/types/tournament'
 import { cn } from '@/lib/utils/cn'
-import { formatDate, pluralize } from '@/lib/utils/formatting'
+import { pluralize } from '@/lib/utils/formatting'
 import {
   DRAFT_BLOCKED_MESSAGE,
   type TournamentMoneyHolds,
 } from '@/lib/utils/tournament-guards'
+import { statusChangeConsequences } from '@/lib/utils/tournament-status-copy'
 import { TournamentStatus } from '@/prisma/generated/prisma/enums'
 
 const STEPS = [
@@ -101,37 +102,12 @@ export const TournamentLifecycle = ({
   const [selected, setSelected] = useState<Transition | null>(null)
 
   const currentIndex = STEP_ORDER[tournament.status]
-  const registrations = tournament._count.registrations
   const draftBlocked = holds.paidCount > 0
 
   const blockedReason = (target: TournamentStatus): string | undefined =>
     target === TournamentStatus.DRAFT && draftBlocked
       ? DRAFT_BLOCKED_MESSAGE
       : undefined
-
-  const consequences = (target: TournamentStatus): string[] => {
-    switch (target) {
-      case TournamentStatus.PUBLISHED:
-        return [
-          'Le tournoi devient visible sur le site public.',
-          `Les inscriptions ouvrent le ${formatDate(tournament.registrationOpen)} et ferment le ${formatDate(tournament.registrationClose)}.`,
-        ]
-      case TournamentStatus.ARCHIVED:
-        return [
-          'Le tournoi passe dans les archives du site.',
-          'Les inscriptions sont fermées et le tournoi ne peut plus être modifié.',
-        ]
-      default:
-        return [
-          'Le tournoi disparaît du site public.',
-          ...(registrations > 0
-            ? [
-                `Ses ${registrations} inscrit${pluralize(registrations)} ne le voient plus, mais leurs inscriptions sont conservées.`,
-              ]
-            : []),
-        ]
-    }
-  }
 
   const handleConfirm = () => {
     if (!selected) return
@@ -152,7 +128,7 @@ export const TournamentLifecycle = ({
   return (
     <section
       aria-label="Cycle de vie du tournoi"
-      className="glass flex flex-col gap-4 rounded-2xl p-4 lg:flex-row lg:items-center lg:justify-between"
+      className="glass flex flex-col gap-4 rounded-2xl p-4 xl:flex-row xl:items-center xl:justify-between"
     >
       <ol className="flex min-w-0 flex-1 items-start">
         {STEPS.map((step, index) => {
@@ -166,7 +142,7 @@ export const TournamentLifecycle = ({
               className="flex min-w-0 flex-1 items-start"
             >
               <div className="flex min-w-0 flex-col items-start gap-1.5">
-                <span className="flex items-center gap-2">
+                <span className="flex items-center gap-2 whitespace-nowrap">
                   <span
                     aria-hidden="true"
                     className={cn(
@@ -188,7 +164,7 @@ export const TournamentLifecycle = ({
                 </span>
                 <span
                   className={cn(
-                    'hidden pl-5 text-xs sm:block',
+                    'hidden pl-5 text-xs md:block',
                     isCurrent ? 'text-zinc-400' : 'text-zinc-600',
                   )}
                 >
@@ -209,7 +185,7 @@ export const TournamentLifecycle = ({
         })}
       </ol>
 
-      <div className="flex flex-col items-start gap-2 lg:items-end">
+      <div className="flex flex-col items-start gap-2 xl:items-end">
         <div className="flex flex-wrap gap-2">
           {tournament.status !== TournamentStatus.DRAFT && (
             <Button variant="ghost" size="sm" asChild>
@@ -237,7 +213,7 @@ export const TournamentLifecycle = ({
           ))}
         </div>
         {tournament.status !== TournamentStatus.DRAFT && draftBlocked && (
-          <p className="max-w-sm text-xs text-zinc-500 lg:text-right">
+          <p className="max-w-sm text-xs text-zinc-500 xl:text-right">
             {holds.paidCount} joueur{pluralize(holds.paidCount)}{' '}
             {holds.paidCount > 1 ? 'ont' : 'a'} payé : remboursez-les pour
             repasser en brouillon.
@@ -252,7 +228,9 @@ export const TournamentLifecycle = ({
         description={`« ${tournament.title} » passe en ${
           selected ? STEPS[STEP_ORDER[selected.target]].label.toLowerCase() : ''
         }.`}
-        consequences={selected ? consequences(selected.target) : []}
+        consequences={
+          selected ? statusChangeConsequences(tournament, selected.target) : []
+        }
         blockedReason={selected ? blockedReason(selected.target) : undefined}
         confirmLabel={selected?.label ?? ''}
         onConfirm={handleConfirm}

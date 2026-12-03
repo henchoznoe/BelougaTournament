@@ -340,7 +340,7 @@ export const TournamentForm = ({ tournament }: TournamentFormProps) => {
     >
       <nav
         aria-label="Sections du formulaire"
-        className="flex flex-wrap gap-2 rounded-2xl border border-white/15 bg-zinc-950/95 p-3"
+        className="sticky top-0 z-20 flex flex-wrap gap-2 rounded-2xl border border-white/15 bg-zinc-950/95 p-3 backdrop-blur"
       >
         {TOURNAMENT_FORM_SECTIONS.map(section => (
           <a
@@ -491,17 +491,13 @@ export const TournamentForm = ({ tournament }: TournamentFormProps) => {
         >
           Annuler
         </Button>
-        <Button
-          type="submit"
-          disabled={isSubmitDisabled}
-          className="gap-2 bg-blue-600 text-white hover:bg-blue-500 disabled:opacity-50"
-        >
+        <Button type="submit" disabled={isSubmitDisabled} className="gap-2">
           {isPending ? (
             <Loader2 className="size-4 animate-spin" />
           ) : (
             <Save className="size-4" />
           )}
-          {isEditing ? 'Enregistrer' : 'Créer'}
+          {isEditing ? 'Enregistrer' : 'Créer le tournoi'}
         </Button>
       </div>
 
@@ -509,10 +505,9 @@ export const TournamentForm = ({ tournament }: TournamentFormProps) => {
       <AlertDialog open={showLeaveDialog} onOpenChange={setShowLeaveDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Modifications non sauvegardées</AlertDialogTitle>
+            <AlertDialogTitle>Quitter sans enregistrer ?</AlertDialogTitle>
             <AlertDialogDescription>
-              Vous avez des modifications non sauvegardées. Voulez-vous vraiment
-              quitter sans enregistrer ?
+              Vos modifications non enregistrées seront perdues.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -523,7 +518,7 @@ export const TournamentForm = ({ tournament }: TournamentFormProps) => {
                 reset()
                 router.push(cancelHref)
               }}
-              className="bg-red-600 text-white hover:bg-red-500"
+              variant="destructive"
             >
               Quitter sans enregistrer
             </AlertDialogAction>

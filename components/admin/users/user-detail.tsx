@@ -22,10 +22,10 @@ import {
 } from 'lucide-react'
 import Image from 'next/image'
 import { useMemo, useState } from 'react'
+import { AdminLink as Link } from '@/components/admin/ui/admin-link'
 import { RegistrationDetailSheet } from '@/components/admin/ui/registration-detail-sheet'
 import { StatusBadge } from '@/components/admin/ui/status-badge'
 import { Button } from '@/components/ui/button'
-import { PendingLink as Link } from '@/components/ui/pending-link'
 import {
   Table,
   TableBody,
@@ -79,7 +79,7 @@ const StatsSummary = ({ user }: StatsSummaryProps) => {
       label: 'Inscriptions en cours',
       value: stats.total.toString(),
       color: 'text-blue-400',
-      bg: 'bg-blue-500/10',
+      bg: 'bg-brand/10',
     },
     {
       icon: CreditCard,
@@ -90,8 +90,8 @@ const StatsSummary = ({ user }: StatsSummaryProps) => {
               .map(c => formatCentimes(stats.totalPaid, c))
               .join(', ')
           : '—',
-      color: 'text-amber-400',
-      bg: 'bg-amber-500/10',
+      color: 'text-blue-400',
+      bg: 'bg-brand/10',
     },
   ]
 
@@ -100,7 +100,7 @@ const StatsSummary = ({ user }: StatsSummaryProps) => {
       {STAT_ITEMS.map(item => (
         <div
           key={item.label}
-          className="flex items-center gap-3 rounded-2xl border border-white/5 bg-white/2 p-4 backdrop-blur-sm"
+          className="glass flex items-center gap-3 rounded-2xl p-4"
         >
           <div className={cn('rounded-lg p-2', item.bg)}>
             <item.icon className={cn('size-4', item.color)} />
@@ -294,7 +294,7 @@ export const UserDetail = ({ user }: UserDetailProps) => {
       {/* Top section: Avatar + Info cards */}
       <div className="grid gap-4 sm:grid-cols-[auto_1fr_1fr]">
         {/* Avatar card */}
-        <div className="flex items-center justify-center rounded-2xl border border-white/5 bg-white/2 p-6 backdrop-blur-sm sm:w-40">
+        <div className="glass flex items-center justify-center rounded-2xl p-6 sm:w-40">
           {user.image ? (
             <Image
               src={user.image}
@@ -311,8 +311,8 @@ export const UserDetail = ({ user }: UserDetailProps) => {
         </div>
 
         {/* Informations card */}
-        <div className="rounded-2xl border border-white/5 bg-white/2 p-6 backdrop-blur-sm">
-          <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-zinc-300">
+        <div className="glass rounded-2xl p-6">
+          <h2 className="mb-4 flex items-center gap-2 text-[15px] font-semibold text-white">
             <Info className="size-4 text-blue-400" />
             Informations
           </h2>
@@ -337,9 +337,7 @@ export const UserDetail = ({ user }: UserDetailProps) => {
               <div className="mt-3 rounded-lg border border-red-500/20 bg-red-500/5 p-3">
                 <div className="flex items-center gap-2 text-red-400">
                   <OctagonX className="size-3.5" />
-                  <span className="font-semibold text-xs uppercase tracking-wide">
-                    Banni
-                  </span>
+                  <span className="font-semibold text-xs">Banni</span>
                 </div>
                 <p className="mt-1 text-xs text-zinc-400">
                   {user.bannedUntil
@@ -357,8 +355,8 @@ export const UserDetail = ({ user }: UserDetailProps) => {
         </div>
 
         {/* Dates card */}
-        <div className="rounded-2xl border border-white/5 bg-white/2 p-6 backdrop-blur-sm">
-          <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-zinc-300">
+        <div className="glass rounded-2xl p-6">
+          <h2 className="mb-4 flex items-center gap-2 text-[15px] font-semibold text-white">
             <Calendar className="size-4 text-blue-400" />
             Dates
           </h2>
@@ -366,7 +364,7 @@ export const UserDetail = ({ user }: UserDetailProps) => {
             <div className="flex items-start justify-between gap-2">
               <dt className="flex items-center gap-2 text-zinc-500">
                 <Calendar className="size-3.5" />
-                Membre depuis
+                Compte créé le
               </dt>
               <dd className="text-right font-medium text-white">
                 {formatDate(user.createdAt)}
@@ -375,7 +373,7 @@ export const UserDetail = ({ user }: UserDetailProps) => {
             <div className="flex items-start justify-between gap-2">
               <dt className="flex items-center gap-2 text-zinc-500">
                 <Clock className="size-3.5" />
-                Dernier accès
+                Dernière activité
               </dt>
               <dd className="text-right text-zinc-300">
                 {user.lastSeenAt ? formatDateTime(user.lastSeenAt) : 'Jamais'}

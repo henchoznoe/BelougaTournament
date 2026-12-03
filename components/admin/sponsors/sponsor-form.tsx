@@ -28,6 +28,7 @@ import { toast } from 'sonner'
 import { useBlobList } from '@/components/admin/hooks/use-blob-list'
 import { useMediaUpload } from '@/components/admin/hooks/use-media-upload'
 import { useUnsavedChanges } from '@/components/admin/hooks/use-unsaved-changes'
+import { ConfirmDialog } from '@/components/admin/ui/confirm-dialog'
 import { MediaUploadFeedback } from '@/components/admin/ui/media-upload-feedback'
 import { ActionFeedback } from '@/components/ui/action-feedback'
 import { Button } from '@/components/ui/button'
@@ -78,6 +79,7 @@ export const SponsorForm = ({ sponsor }: SponsorFormProps) => {
 
   const allowLeave = useUnsavedChanges(isDirty)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [leaveOpen, setLeaveOpen] = useState(false)
   const imageUrls = watch('imageUrls')
 
   /** Upload one or more images to Vercel Blob and add them to the list. */
@@ -195,7 +197,7 @@ export const SponsorForm = ({ sponsor }: SponsorFormProps) => {
       )}
       <MediaUploadFeedback {...uploadProgress} />
       {/* Images */}
-      <div className="rounded-2xl border border-white/5 bg-white/2 p-6 backdrop-blur-sm">
+      <div className="glass rounded-2xl p-6">
         <Label className="mb-1 text-xs font-medium text-zinc-400">
           Images *
         </Label>
@@ -301,7 +303,7 @@ export const SponsorForm = ({ sponsor }: SponsorFormProps) => {
           ) : (
             <ImagePlus className="size-4" />
           )}
-          {isUploading ? 'Import en cours...' : 'Ajouter des images'}
+          {isUploading ? 'Import en cours…' : 'Ajouter des images'}
         </Button>
 
         <input
@@ -391,7 +393,7 @@ export const SponsorForm = ({ sponsor }: SponsorFormProps) => {
       </div>
 
       {/* Name, URL, Supported Since */}
-      <div className="rounded-2xl border border-white/5 bg-white/2 p-6 backdrop-blur-sm">
+      <div className="glass rounded-2xl p-6">
         <div className="space-y-4">
           {/* Name */}
           <div className="space-y-1.5">
@@ -428,7 +430,7 @@ export const SponsorForm = ({ sponsor }: SponsorFormProps) => {
               htmlFor="sponsor-url"
               className="text-xs font-medium text-zinc-400"
             >
-              Lien (optionnel)
+              Site web (optionnel)
             </Label>
             <Input
               aria-invalid={Boolean(errors.url)}
@@ -490,13 +492,12 @@ export const SponsorForm = ({ sponsor }: SponsorFormProps) => {
           type="button"
           variant="ghost"
           onClick={() => {
-            if (
-              !isDirty ||
-              window.confirm('Quitter sans enregistrer les modifications ?')
-            ) {
-              allowLeave()
-              router.push(cancelHref)
+            if (isDirty) {
+              setLeaveOpen(true)
+              return
             }
+            allowLeave()
+            router.push(cancelHref)
           }}
           className="text-zinc-400"
         >
@@ -505,16 +506,29 @@ export const SponsorForm = ({ sponsor }: SponsorFormProps) => {
         <Button
           type="submit"
           disabled={isPending || isUploading}
-          className="gap-2 bg-blue-600 text-white hover:bg-blue-500"
+          className="gap-2"
         >
           {isPending ? (
             <Loader2 className="size-4 animate-spin" />
           ) : (
             <Save className="size-4" />
           )}
-          {isEditing ? 'Enregistrer' : 'Créer'}
+          {isEditing ? 'Enregistrer' : 'Créer le sponsor'}
         </Button>
       </div>
+
+      <ConfirmDialog
+        open={leaveOpen}
+        onOpenChange={setLeaveOpen}
+        tone="danger"
+        title="Quitter sans enregistrer ?"
+        description="Vos modifications non enregistrées seront perdues."
+        confirmLabel="Quitter sans enregistrer"
+        onConfirm={() => {
+          allowLeave()
+          router.push(cancelHref)
+        }}
+      />
     </form>
   )
 }

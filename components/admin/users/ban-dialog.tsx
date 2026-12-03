@@ -230,7 +230,7 @@ export const BanDialog = ({ user, open, onOpenChange }: BanDialogProps) => {
               id="banReason"
               value={banReason}
               onChange={e => setBanReason(e.target.value)}
-              placeholder="Ex: Comportement toxique, triche, multi-compte..."
+              placeholder="Ex. : Comportement toxique, triche, multi-compte…"
               maxLength={VALIDATION_LIMITS.BAN_REASON_MAX}
               rows={3}
               className="resize-none"

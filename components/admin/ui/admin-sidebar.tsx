@@ -11,8 +11,8 @@
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
+import { AdminLink as Link } from '@/components/admin/ui/admin-link'
 import { Button } from '@/components/ui/button'
-import { PendingLink as Link } from '@/components/ui/pending-link'
 import {
   Tooltip,
   TooltipContent,
@@ -118,9 +118,9 @@ export const AdminSidebar = ({
                   onClick={onNavigate}
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(
-                    'group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200',
+                    'group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60',
                     isActive
-                      ? 'border border-blue-500/20 bg-blue-500/10 text-white shadow-[0_0_20px_rgba(59,130,246,0.1)]'
+                      ? 'border border-brand/25 bg-brand/10 text-white'
                       : 'border border-transparent text-zinc-400 hover:bg-white/5 hover:text-white',
                     !isMobile &&
                       (collapsed

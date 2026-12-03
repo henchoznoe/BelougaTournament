@@ -8,5 +8,13 @@
 
 import { toNextJsHandler } from 'better-auth/next-js'
 import auth from '@/lib/core/auth'
+import { env } from '@/lib/core/env'
+import { applyForwardedClientIp } from '@/lib/utils/forwarded-client-ip'
 
-export const { GET, POST } = toNextJsHandler(auth)
+const handlers = toNextJsHandler(auth)
+
+/** Session lookups from the admin proxy carry the signed visitor IP (rate limiting per visitor). */
+export const GET = async (request: Request) =>
+  handlers.GET(await applyForwardedClientIp(request, env.BETTER_AUTH_SECRET))
+
+export const POST = handlers.POST

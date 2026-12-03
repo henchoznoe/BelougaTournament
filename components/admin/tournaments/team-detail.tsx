@@ -9,8 +9,8 @@
 import { Crown, Info, Users } from 'lucide-react'
 import Image from 'next/image'
 import { MemberActions } from '@/components/admin/tournaments/team-actions'
+import { AdminLink as Link } from '@/components/admin/ui/admin-link'
 import { StatusBadge } from '@/components/admin/ui/status-badge'
-import { PendingLink as Link } from '@/components/ui/pending-link'
 import {
   Table,
   TableBody,
@@ -29,7 +29,7 @@ import type {
   TournamentDetail,
   TournamentRegistrationItem,
 } from '@/lib/types/tournament'
-import { formatDate } from '@/lib/utils/formatting'
+import { formatDate, formatShortDate } from '@/lib/utils/formatting'
 import { RegistrationType } from '@/prisma/generated/prisma/enums'
 
 interface TeamDetailProps {
@@ -51,7 +51,7 @@ export const TeamDetail = ({
   const captainName = team.captain.displayName || team.captain.name
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_18rem]">
+    <div className="grid gap-6 xl:grid-cols-[1fr_18rem]">
       <section
         aria-labelledby="team-members-title"
         className="glass min-w-0 rounded-2xl"
@@ -81,7 +81,7 @@ export const TeamDetail = ({
                   </TableHead>
                 )}
                 <TableHead className="hidden text-xs font-medium text-zinc-400 md:table-cell">
-                  Dans l'équipe depuis
+                  Arrivée
                 </TableHead>
                 <TableHead className="w-10">
                   <span className="sr-only">Actions</span>
@@ -150,8 +150,8 @@ export const TeamDetail = ({
                         )}
                       </TableCell>
                     )}
-                    <TableCell className="hidden text-sm tabular-nums text-zinc-400 md:table-cell">
-                      {formatDate(member.joinedAt)}
+                    <TableCell className="hidden whitespace-nowrap text-sm tabular-nums text-zinc-400 md:table-cell">
+                      {formatShortDate(member.joinedAt)}
                     </TableCell>
                     <TableCell>
                       <MemberActions

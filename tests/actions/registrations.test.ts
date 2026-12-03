@@ -268,7 +268,7 @@ describe('registration admin actions', () => {
     expect(await adminDeleteRegistration({ registrationId: REG_UUID })).toEqual(
       {
         success: false,
-        message: 'Unauthorized',
+        message: "Vous n'avez pas les droits pour cette action.",
       },
     )
   })
@@ -626,7 +626,7 @@ describe('registration admin actions', () => {
       }),
     ).toEqual({
       success: false,
-      message: 'Internal server error',
+      message: 'Une erreur interne est survenue. Réessayez.',
     })
   })
 

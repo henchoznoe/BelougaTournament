@@ -37,7 +37,7 @@ export const TournamentFormContent = ({
 }: TournamentFormContentProps) => {
   return (
     <div className={SECTION_CLASSES}>
-      <SectionHeader icon={Trophy} title="Contenu" color="text-amber-400" />
+      <SectionHeader icon={Trophy} section="content" />
       <div className="space-y-4">
         {/* Rules */}
         <div className="space-y-1.5">
@@ -55,7 +55,7 @@ export const TournamentFormContent = ({
                     shouldDirty: true,
                   })
                 }
-                placeholder="Règles du tournoi..."
+                placeholder="Règles du tournoi…"
               />
             )}
           />
@@ -72,7 +72,7 @@ export const TournamentFormContent = ({
 
         {/* Prize */}
         <div className="space-y-1.5">
-          <Label className={LABEL_CLASSES}>Prix</Label>
+          <Label className={LABEL_CLASSES}>Récompenses</Label>
           <Controller
             name="prize"
             control={control}
@@ -86,7 +86,7 @@ export const TournamentFormContent = ({
                     shouldDirty: true,
                   })
                 }
-                placeholder="Description des prix..."
+                placeholder="Cash prize, lots, goodies…"
               />
             )}
           />

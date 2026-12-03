@@ -61,7 +61,7 @@ export const TournamentFormFormat = ({
 
   return (
     <div className={SECTION_CLASSES}>
-      <SectionHeader icon={Users} title="Format et inscriptions" />
+      <SectionHeader icon={Users} section="format" />
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {/* Format */}
@@ -141,7 +141,9 @@ export const TournamentFormFormat = ({
           {/* Max Teams */}
           <div className="space-y-1.5">
             <Label htmlFor="tournament-maxTeams" className={LABEL_CLASSES}>
-              Nombre d'équipe max
+              {isTeam
+                ? "Nombre maximum d'équipes"
+                : 'Nombre maximum de joueurs'}
             </Label>
             <Input
               id="tournament-maxTeams"
@@ -182,7 +184,7 @@ export const TournamentFormFormat = ({
               htmlFor="tournament-teamLogoEnabled"
               className="cursor-pointer text-sm text-zinc-300"
             >
-              Autoriser les capitaines d'équipe à uploader un logo d&apos;équipe
+              Autoriser les capitaines à importer un logo d&apos;équipe
             </Label>
           </div>
         )}

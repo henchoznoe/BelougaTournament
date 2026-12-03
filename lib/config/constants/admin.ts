@@ -23,3 +23,6 @@ export const MAX_TEAM_LOGO_SIZE = 2 * 1024 * 1024 // 2 MB
 
 /** Maximum length for Twitch username. */
 export const TWITCH_USERNAME_MAX_LENGTH = 25
+
+/** Cookie holding the collapsed sidebar preference, read on the server so the admin shell renders at its saved width. */
+export const ADMIN_MENU_COOKIE = 'belouga-admin-menu-collapsed'

@@ -18,10 +18,10 @@ import {
 } from '@/components/admin/hooks/use-list-sort'
 import { TournamentActionsDropdown } from '@/components/admin/tournaments/tournament-actions-dropdown'
 import { TournamentStatusBadge } from '@/components/admin/tournaments/tournament-status-badge'
+import { AdminLink as Link } from '@/components/admin/ui/admin-link'
 import { AdminPagination } from '@/components/admin/ui/admin-pagination'
 import { PendingTableRow } from '@/components/admin/ui/pending-table-row'
 import { Input } from '@/components/ui/input'
-import { PendingLink as Link } from '@/components/ui/pending-link'
 import {
   Select,
   SelectContent,
@@ -38,7 +38,10 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { ADMIN_PAGE_SIZES } from '@/lib/config/constants'
-import { TOURNAMENT_FORMAT_LABELS } from '@/lib/config/constants/admin-labels'
+import {
+  REGISTRATION_TYPE_LABELS,
+  TOURNAMENT_FORMAT_LABELS,
+} from '@/lib/config/constants/admin-labels'
 import { ROUTES } from '@/lib/config/routes'
 import type { TournamentListItem } from '@/lib/types/tournament'
 import {
@@ -112,7 +115,7 @@ const compareValues = (
     case 'startDate':
       return new Date(a.startDate).getTime() - new Date(b.startDate).getTime()
     case 'registrations':
-      return a._count.registrations - b._count.registrations
+      return participantCount(a) - participantCount(b)
     case 'status':
       return STATUS_ORDER[a.status] - STATUS_ORDER[b.status]
     default:
@@ -121,11 +124,23 @@ const compareValues = (
 }
 
 const formatRegistrationType = (t: TournamentListItem): string => {
-  if (t.registrationType === RegistrationType.FREE) return 'Gratuit'
-  const amount = t.entryFeeAmount
-    ? formatCentimes(t.entryFeeAmount, t.entryFeeCurrency ?? '')
-    : '?'
-  return `Payant (${amount})`.trim()
+  if (t.registrationType === RegistrationType.FREE || !t.entryFeeAmount) {
+    return REGISTRATION_TYPE_LABELS[t.registrationType]
+  }
+  return formatCentimes(t.entryFeeAmount, t.entryFeeCurrency ?? 'CHF')
+}
+
+/** Teams for a team tournament, players for a solo one: what `maxTeams` caps. */
+const participantCount = (t: TournamentListItem): number =>
+  t.format === TournamentFormat.TEAM ? t._count.teams : t._count.registrations
+
+const formatFill = (t: TournamentListItem): string => {
+  const count = participantCount(t)
+  const unit =
+    t.format === TournamentFormat.TEAM
+      ? `équipe${pluralize(t.maxTeams ?? count)}`
+      : `joueur${pluralize(t.maxTeams ?? count)}`
+  return t.maxTeams ? `${count} / ${t.maxTeams} ${unit}` : `${count} ${unit}`
 }
 
 export const TournamentsList = ({ tournaments }: TournamentsListProps) => {
@@ -201,7 +216,7 @@ export const TournamentsList = ({ tournaments }: TournamentsListProps) => {
         <div className="relative max-w-xs flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-zinc-400" />
           <Input
-            placeholder="Rechercher un tournoi..."
+            placeholder="Rechercher un tournoi…"
             aria-label="Rechercher un tournoi"
             value={search}
             onChange={e => handleSearch(e.target.value)}
@@ -212,12 +227,12 @@ export const TournamentsList = ({ tournaments }: TournamentsListProps) => {
           <Select value={statusFilter} onValueChange={handleStatusFilter}>
             <SelectTrigger
               aria-label="Filtrer par statut"
-              className="w-28 border-white/10 bg-white/5 text-zinc-200"
+              className="w-40 border-white/10 bg-white/5 text-zinc-200"
             >
               <SelectValue placeholder="Statut" />
             </SelectTrigger>
             <SelectContent className="border-white/10 bg-zinc-950">
-              <SelectItem value="all">Tous</SelectItem>
+              <SelectItem value="all">Tous les statuts</SelectItem>
               <SelectItem value={TournamentStatus.DRAFT}>Brouillon</SelectItem>
               <SelectItem value={TournamentStatus.PUBLISHED}>Publié</SelectItem>
               <SelectItem value={TournamentStatus.ARCHIVED}>Archivé</SelectItem>
@@ -247,7 +262,7 @@ export const TournamentsList = ({ tournaments }: TournamentsListProps) => {
 
       {/* Table or empty state */}
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-white/5 bg-white/2 p-8 text-center backdrop-blur-sm">
+        <div className="glass rounded-2xl p-8 text-center">
           <p className="text-sm text-zinc-400">
             {search || statusFilter !== 'all'
               ? 'Aucun tournoi trouvé pour ces critères.'
@@ -255,12 +270,12 @@ export const TournamentsList = ({ tournaments }: TournamentsListProps) => {
           </p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-white/5 bg-white/2 backdrop-blur-sm">
+        <div className="glass overflow-x-auto rounded-2xl">
           <Table>
             <TableHeader>
               <TableRow className="border-white/5 hover:bg-transparent">
                 <TableHead
-                  className="cursor-pointer select-none text-xs font-semibold uppercase tracking-wider text-zinc-400 hover:text-zinc-300"
+                  className="cursor-pointer select-none text-xs font-medium text-zinc-400 hover:text-zinc-300"
                   onSort={() => handleSort('title')}
                   sortDirection={
                     sort.key === 'title' ? sort.direction : undefined
@@ -269,7 +284,7 @@ export const TournamentsList = ({ tournaments }: TournamentsListProps) => {
                   Tournoi {sortIndicator('title')}
                 </TableHead>
                 <TableHead
-                  className="hidden cursor-pointer select-none text-xs font-semibold uppercase tracking-wider text-zinc-400 hover:text-zinc-300 sm:table-cell"
+                  className="hidden cursor-pointer select-none text-xs font-medium text-zinc-400 hover:text-zinc-300 sm:table-cell"
                   onSort={() => handleSort('format')}
                   sortDirection={
                     sort.key === 'format' ? sort.direction : undefined
@@ -278,16 +293,16 @@ export const TournamentsList = ({ tournaments }: TournamentsListProps) => {
                   Format {sortIndicator('format')}
                 </TableHead>
                 <TableHead
-                  className="hidden cursor-pointer select-none text-xs font-semibold uppercase tracking-wider text-zinc-400 hover:text-zinc-300 md:table-cell"
+                  className="hidden cursor-pointer select-none text-xs font-medium text-zinc-400 hover:text-zinc-300 md:table-cell"
                   onSort={() => handleSort('registrationType')}
                   sortDirection={
                     sort.key === 'registrationType' ? sort.direction : undefined
                   }
                 >
-                  Type {sortIndicator('registrationType')}
+                  Frais {sortIndicator('registrationType')}
                 </TableHead>
                 <TableHead
-                  className="hidden cursor-pointer select-none text-xs font-semibold uppercase tracking-wider text-zinc-400 hover:text-zinc-300 md:table-cell"
+                  className="hidden cursor-pointer select-none text-xs font-medium text-zinc-400 hover:text-zinc-300 md:table-cell"
                   onSort={() => handleSort('startDate')}
                   sortDirection={
                     sort.key === 'startDate' ? sort.direction : undefined
@@ -296,16 +311,16 @@ export const TournamentsList = ({ tournaments }: TournamentsListProps) => {
                   Date de début {sortIndicator('startDate')}
                 </TableHead>
                 <TableHead
-                  className="hidden cursor-pointer select-none text-center text-xs font-semibold uppercase tracking-wider text-zinc-400 hover:text-zinc-300 lg:table-cell"
+                  className="hidden cursor-pointer select-none text-center text-xs font-medium text-zinc-400 hover:text-zinc-300 lg:table-cell"
                   onSort={() => handleSort('registrations')}
                   sortDirection={
                     sort.key === 'registrations' ? sort.direction : undefined
                   }
                 >
-                  Inscriptions {sortIndicator('registrations')}
+                  Remplissage {sortIndicator('registrations')}
                 </TableHead>
                 <TableHead
-                  className="cursor-pointer select-none text-xs font-semibold uppercase tracking-wider text-zinc-400 hover:text-zinc-300"
+                  className="cursor-pointer select-none text-xs font-medium text-zinc-400 hover:text-zinc-300"
                   onSort={() => handleSort('status')}
                   sortDirection={
                     sort.key === 'status' ? sort.direction : undefined
@@ -313,7 +328,7 @@ export const TournamentsList = ({ tournaments }: TournamentsListProps) => {
                 >
                   Statut {sortIndicator('status')}
                 </TableHead>
-                <TableHead className="w-10 text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                <TableHead className="w-10 text-xs font-medium text-zinc-400">
                   <span className="sr-only">Actions</span>
                 </TableHead>
               </TableRow>
@@ -350,7 +365,7 @@ export const TournamentsList = ({ tournaments }: TournamentsListProps) => {
                     <span className="text-xs text-zinc-400">
                       {TOURNAMENT_FORMAT_LABELS[tournament.format]}
                       {tournament.format === TournamentFormat.TEAM &&
-                        ` (${tournament.teamSize.toString()})`}
+                        ` de ${tournament.teamSize.toString()}`}
                     </span>
                   </TableCell>
 
@@ -370,10 +385,8 @@ export const TournamentsList = ({ tournaments }: TournamentsListProps) => {
 
                   {/* Registration count */}
                   <TableCell className="hidden text-center lg:table-cell">
-                    <span className="text-xs text-zinc-400">
-                      {tournament._count.registrations.toString()}
-                      {tournament.maxTeams &&
-                        ` / ${tournament.maxTeams.toString()}`}
+                    <span className="text-xs tabular-nums text-zinc-400">
+                      {formatFill(tournament)}
                     </span>
                   </TableCell>
 

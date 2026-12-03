@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
+import { AdminLink as Link } from '@/components/admin/ui/admin-link'
 import { ConfirmDialog } from '@/components/admin/ui/confirm-dialog'
 import { Button } from '@/components/ui/button'
 import {
@@ -27,7 +28,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { PendingLink as Link } from '@/components/ui/pending-link'
 import { deleteSponsor, toggleSponsorStatus } from '@/lib/actions/sponsors'
 import { ROUTES } from '@/lib/config/routes'
 import type { Sponsor } from '@/prisma/generated/prisma/client'

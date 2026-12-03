@@ -15,7 +15,7 @@ import {
   Trophy,
   Users,
 } from 'lucide-react'
-import { PendingLink as Link } from '@/components/ui/pending-link'
+import { AdminLink as Link } from '@/components/admin/ui/admin-link'
 import {
   REGISTRATION_TYPE_LABELS,
   TOURNAMENT_FORMAT_LABELS,
@@ -94,7 +94,7 @@ export const TournamentStatsSummary = ({
   ]
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {STAT_ITEMS.map(item => {
         const content = (
           <>
