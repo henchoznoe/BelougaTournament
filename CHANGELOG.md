@@ -1,3 +1,10 @@
+## [1.12.11](https://github.com/henchoznoe/BelougaTournament/compare/v1.12.10...v1.12.11) (2026-12-03)
+
+
+### Bug Fixes
+
+* **admin:** finish admin UI/UX overhaul and stop rate-limit logouts ([bc0b097](https://github.com/henchoznoe/BelougaTournament/commit/bc0b097988344f9e744a4cfcdc6072b549bc8fc2))
+
 ## [1.12.10](https://github.com/henchoznoe/BelougaTournament/compare/v1.12.9...v1.12.10) (2026-12-02)
 
 
