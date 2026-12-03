@@ -55,7 +55,7 @@ const AdminEditTournamentPage = async ({
       ]}
       icon={Pencil}
       title={`Modifier ${tournament.title}`}
-      subtitle="Modifiez les informations du tournoi."
+      subtitle="Certains champs sont verrouillés une fois le tournoi publié avec des inscrits."
     >
       <TournamentForm key={tournament.slug} tournament={tournament} />
     </AdminContentLayout>

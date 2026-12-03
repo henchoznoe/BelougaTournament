@@ -101,7 +101,7 @@ describe('updateSettings', () => {
 
     expect(await updateSettings(VALID_SETTINGS)).toEqual({
       success: false,
-      message: 'Unauthorized',
+      message: "Vous n'avez pas les droits pour cette action.",
     })
   })
 
@@ -113,7 +113,7 @@ describe('updateSettings', () => {
 
     expect(await updateSettings(VALID_SETTINGS)).toEqual({
       success: false,
-      message: 'Unauthorized',
+      message: "Vous n'avez pas les droits pour cette action.",
     })
   })
 
@@ -122,7 +122,7 @@ describe('updateSettings', () => {
 
     expect(result).toEqual({
       success: true,
-      message: 'Les paramètres ont été mis à jour.',
+      message: 'Paramètres enregistrés.',
     })
     expect(mockGlobalSettingsUpsert).toHaveBeenCalledOnce()
   })
@@ -152,7 +152,9 @@ describe('updateSettings', () => {
     })
 
     expect(result.success).toBe(false)
-    expect(result.message).toBe('Validation error')
+    expect(result.message).toBe(
+      'Certaines données sont invalides. Vérifiez le formulaire.',
+    )
   })
 
   it('returns Internal server error when prisma upsert throws', async () => {
@@ -160,7 +162,10 @@ describe('updateSettings', () => {
 
     const result = await updateSettings(VALID_SETTINGS)
 
-    expect(result).toEqual({ success: false, message: 'Internal server error' })
+    expect(result).toEqual({
+      success: false,
+      message: 'Une erreur interne est survenue. Réessayez.',
+    })
   })
 
   it('persists feature titles and descriptions in the upsert call', async () => {
@@ -208,6 +213,8 @@ describe('updateSettings', () => {
     })
 
     expect(result.success).toBe(false)
-    expect(result.message).toBe('Validation error')
+    expect(result.message).toBe(
+      'Certaines données sont invalides. Vérifiez le formulaire.',
+    )
   })
 })

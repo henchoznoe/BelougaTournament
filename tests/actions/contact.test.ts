@@ -96,7 +96,9 @@ describe('sendContactMessage', () => {
     })
 
     expect(result.success).toBe(false)
-    expect(result.message).toBe('Validation error')
+    expect(result.message).toBe(
+      'Certaines données sont invalides. Vérifiez le formulaire.',
+    )
     expect(result.errors).toBeDefined()
   })
 

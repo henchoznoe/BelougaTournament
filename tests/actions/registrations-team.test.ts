@@ -101,7 +101,7 @@ describe('registrations-team admin actions', () => {
         await adminUpdateTeamName({ teamId: TEAM_UUID, name: 'New Name' }),
       ).toEqual({
         success: false,
-        message: 'Unauthorized',
+        message: "Vous n'avez pas les droits pour cette action.",
       })
     })
 
@@ -161,7 +161,7 @@ describe('registrations-team admin actions', () => {
 
       expect(await adminDeleteTeamLogo({ teamId: TEAM_UUID })).toEqual({
         success: false,
-        message: 'Unauthorized',
+        message: "Vous n'avez pas les droits pour cette action.",
       })
     })
 

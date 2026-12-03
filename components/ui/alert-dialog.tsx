@@ -19,14 +19,6 @@ const AlertDialog = ({
   return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />
 }
 
-const AlertDialogTrigger = ({
-  ...props
-}: ComponentProps<typeof AlertDialogPrimitive.Trigger>) => {
-  return (
-    <AlertDialogPrimitive.Trigger data-slot="alert-dialog-trigger" {...props} />
-  )
-}
-
 const AlertDialogPortal = ({
   ...props
 }: ComponentProps<typeof AlertDialogPrimitive.Portal>) => {
@@ -174,5 +166,4 @@ export {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 }

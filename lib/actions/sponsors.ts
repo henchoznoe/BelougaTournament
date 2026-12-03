@@ -24,8 +24,8 @@ import { Role } from '@/prisma/generated/prisma/enums'
 export const createSponsor = authenticatedAction({
   schema: sponsorSchema,
   role: Role.ADMIN,
-  handler: async (data): Promise<ActionState> => {
-    await prisma.sponsor.create({
+  handler: async (data): Promise<ActionState<{ id: string }>> => {
+    const sponsor = await prisma.sponsor.create({
       data: {
         name: data.name,
         imageUrls: data.imageUrls,
@@ -34,7 +34,11 @@ export const createSponsor = authenticatedAction({
       },
     })
 
-    return { success: true, message: 'Le sponsor a été créé.' }
+    return {
+      success: true,
+      message: 'Le sponsor a été créé.',
+      data: { id: sponsor.id },
+    }
   },
 })
 

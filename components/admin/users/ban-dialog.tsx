@@ -32,6 +32,7 @@ import { formatDateTime } from '@/lib/utils/formatting'
 interface BanDialogUser {
   id: string
   name: string
+  displayName?: string
   bannedAt: Date | null
   bannedUntil: Date | null
   banReason: string | null
@@ -138,15 +139,30 @@ export const BanDialog = ({ user, open, onOpenChange }: BanDialogProps) => {
           <DialogTitle className="flex items-center gap-2">
             <Ban className="size-4 text-red-400" />
             {isBanned
-              ? `Gérer le bannissement de ${user.name}`
-              : `Bannir ${user.name}`}
+              ? `Gérer le bannissement de ${user.displayName || user.name}`
+              : `Bannir ${user.displayName || user.name}`}
           </DialogTitle>
           <DialogDescription>
             {isBanned
-              ? 'Ce joueur est actuellement banni. Vous pouvez lever le bannissement ou le modifier.'
-              : 'Définissez la durée et la raison du bannissement. Les inscriptions actives aux tournois futurs seront annulées et remboursées si éligibles.'}
+              ? 'Cet utilisateur est actuellement banni. Vous pouvez lever le bannissement ou le modifier.'
+              : "L'utilisateur est déconnecté et ne peut plus se connecter pendant la durée choisie."}
           </DialogDescription>
         </DialogHeader>
+
+        {!isBanned && (
+          <ul className="space-y-1.5 text-sm text-zinc-300">
+            <li className="flex gap-2 before:mt-2 before:size-1 before:shrink-0 before:rounded-full before:bg-zinc-500">
+              <span>Ses inscriptions aux tournois à venir sont annulées.</span>
+            </li>
+            <li className="flex gap-2 before:mt-2 before:size-1 before:shrink-0 before:rounded-full before:bg-zinc-500">
+              <span>
+                Les frais payés sont remboursés si le délai de remboursement du
+                tournoi n'est pas dépassé. Sinon, l'inscription passe en « Non
+                remboursé » et vous pourrez la rembourser plus tard.
+              </span>
+            </li>
+          </ul>
+        )}
 
         {/* Current ban info */}
         {isBanned && (
@@ -214,7 +230,7 @@ export const BanDialog = ({ user, open, onOpenChange }: BanDialogProps) => {
               id="banReason"
               value={banReason}
               onChange={e => setBanReason(e.target.value)}
-              placeholder="Ex: Comportement toxique, triche, multi-compte..."
+              placeholder="Ex. : Comportement toxique, triche, multi-compte…"
               maxLength={VALIDATION_LIMITS.BAN_REASON_MAX}
               rows={3}
               className="resize-none"

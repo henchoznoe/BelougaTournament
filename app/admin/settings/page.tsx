@@ -24,7 +24,7 @@ const AdminSettingsPage = async () => {
       segments={[{ label: 'Paramètres' }]}
       icon={Settings}
       title="Paramètres"
-      subtitle="Configurez les paramètres globaux de la plateforme."
+      subtitle="Réseaux sociaux, arguments « Pourquoi participer ? » et logo affichés sur le site public."
     >
       <SettingsForm settings={settings} />
     </AdminContentLayout>

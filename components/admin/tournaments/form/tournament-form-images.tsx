@@ -81,7 +81,7 @@ export const TournamentFormImages = ({
 
   return (
     <div className={SECTION_CLASSES}>
-      <SectionHeader icon={ImagePlus} title="Images et médias" />
+      <SectionHeader icon={ImagePlus} section="images" />
       <div className="space-y-4">
         <MediaUploadFeedback {...uploadProgress} />
         {/* Selected images grid */}
@@ -163,7 +163,7 @@ export const TournamentFormImages = ({
             ) : (
               <ImagePlus className="size-4" />
             )}
-            {isUploading ? 'Import en cours...' : 'Uploader des images'}
+            {isUploading ? 'Import en cours…' : 'Importer des images'}
           </Button>
           <input
             ref={fileInputRef}
@@ -171,7 +171,7 @@ export const TournamentFormImages = ({
             accept="image/png,image/jpeg,image/webp"
             multiple
             className="hidden"
-            aria-label="Sélectionner des images à uploader"
+            aria-label="Sélectionner des images à importer"
             onChange={handleUpload}
           />
         </div>
@@ -279,7 +279,7 @@ export const TournamentFormImages = ({
                 : undefined
             }
             id="tournament-streamUrl"
-            placeholder="https://twitch.tv/..."
+            placeholder="https://twitch.tv/…"
             className={INPUT_CLASSES}
             {...register('streamUrl')}
           />

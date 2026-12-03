@@ -549,7 +549,7 @@ describe('registerForTournament', () => {
       }),
     ).resolves.toEqual({
       success: false,
-      message: 'Internal server error',
+      message: 'Une erreur interne est survenue. Réessayez.',
     })
   })
 })

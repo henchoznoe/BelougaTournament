@@ -8,7 +8,19 @@
 
 'use client'
 
-import { CreditCard, Swords, Trophy, Users } from 'lucide-react'
+import {
+  CreditCard,
+  type LucideIcon,
+  Swords,
+  Trophy,
+  Users,
+} from 'lucide-react'
+import { AdminLink as Link } from '@/components/admin/ui/admin-link'
+import {
+  REGISTRATION_TYPE_LABELS,
+  TOURNAMENT_FORMAT_LABELS,
+} from '@/lib/config/constants/admin-labels'
+import { ROUTES } from '@/lib/config/routes'
 import type { TournamentDetail as TournamentDetailType } from '@/lib/types/tournament'
 import { cn } from '@/lib/utils/cn'
 import {
@@ -20,16 +32,6 @@ import {
   TournamentFormat,
 } from '@/prisma/generated/prisma/enums'
 
-const FORMAT_LABELS: Record<TournamentFormat, string> = {
-  [TournamentFormat.SOLO]: 'Solo',
-  [TournamentFormat.TEAM]: 'Équipe',
-} as const
-
-const REGISTRATION_TYPE_LABELS: Record<RegistrationType, string> = {
-  [RegistrationType.FREE]: 'Gratuit',
-  [RegistrationType.PAID]: 'Payant',
-} as const
-
 interface TournamentStatsSummaryProps {
   tournament: TournamentDetailType
 }
@@ -38,77 +40,101 @@ export const TournamentStatsSummary = ({
   tournament,
 }: TournamentStatsSummaryProps) => {
   const isTeam = tournament.format === TournamentFormat.TEAM
-  const maxLabel = tournament.maxTeams ? `/ ${tournament.maxTeams}` : ''
   const isPaid = tournament.registrationType === RegistrationType.PAID
 
-  const STAT_ITEMS = [
+  const capacity = tournament.maxTeams ? ` / ${tournament.maxTeams}` : ''
+
+  const STAT_ITEMS: {
+    icon: LucideIcon
+    label: string
+    value: string
+    subValue?: string
+    href?: string
+  }[] = [
     {
       icon: Users,
-      label: isTeam ? 'Joueurs inscrits' : 'Inscriptions',
+      label: isTeam ? 'Joueurs inscrits' : 'Joueurs inscrits (places)',
       value: isTeam
         ? `${tournament._count.registrations}`
-        : `${tournament._count.registrations} ${maxLabel}`,
-      subValue: undefined,
-      color: 'text-blue-400',
-      bg: 'bg-blue-500/10',
+        : `${tournament._count.registrations}${capacity}`,
+      href: ROUTES.ADMIN_TOURNAMENT_TAB(tournament.slug, 'registrations'),
     },
     ...(isTeam
       ? [
           {
             icon: Swords,
             label: 'Équipes',
-            value: `${tournament._count.teams} ${maxLabel}`,
-            subValue: undefined,
-            color: 'text-purple-400',
-            bg: 'bg-purple-500/10',
+            value: `${tournament._count.teams}${capacity}`,
+            href: ROUTES.ADMIN_TOURNAMENT_TAB(tournament.slug, 'teams'),
           },
         ]
       : []),
     {
       icon: CreditCard,
-      label: 'Type',
+      label: "Frais d'inscription",
       value:
         isPaid && tournament.entryFeeAmount && tournament.entryFeeCurrency
-          ? `${REGISTRATION_TYPE_LABELS[tournament.registrationType]} — ${formatCentimes(tournament.entryFeeAmount, tournament.entryFeeCurrency)}`
+          ? formatCentimes(
+              tournament.entryFeeAmount,
+              tournament.entryFeeCurrency,
+            )
           : REGISTRATION_TYPE_LABELS[tournament.registrationType],
       subValue:
         isPaid && tournament.entryFeeAmount
-          ? `(net: ${formatCentimes(calculateStripeNetAmount(tournament.entryFeeAmount), tournament.entryFeeCurrency ?? 'CHF')})`
+          ? `${formatCentimes(calculateStripeNetAmount(tournament.entryFeeAmount), tournament.entryFeeCurrency ?? 'CHF')} après frais Stripe`
           : undefined,
-      color: isPaid ? 'text-amber-400' : 'text-emerald-400',
-      bg: isPaid ? 'bg-amber-500/10' : 'bg-emerald-500/10',
     },
     {
       icon: Trophy,
       label: 'Format',
       value: isTeam
-        ? `${FORMAT_LABELS[tournament.format]} de ${tournament.teamSize}`
-        : FORMAT_LABELS[tournament.format],
-      subValue: undefined,
-      color: 'text-cyan-400',
-      bg: 'bg-cyan-500/10',
+        ? `${TOURNAMENT_FORMAT_LABELS[tournament.format]} de ${tournament.teamSize}`
+        : TOURNAMENT_FORMAT_LABELS[tournament.format],
     },
   ]
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      {STAT_ITEMS.map(item => (
-        <div
-          key={item.label}
-          className="flex items-center gap-3 rounded-2xl border border-white/5 bg-white/2 p-4 backdrop-blur-sm"
-        >
-          <div className={cn('rounded-lg p-2', item.bg)}>
-            <item.icon className={cn('size-4', item.color)} />
-          </div>
-          <div>
-            <p className="text-lg font-bold text-white">{item.value}</p>
-            {item.subValue && (
-              <p className="text-[10px] text-zinc-500">{item.subValue}</p>
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {STAT_ITEMS.map(item => {
+        const content = (
+          <>
+            <div className="rounded-lg bg-brand/10 p-2">
+              <item.icon className="size-4 text-blue-400" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-lg font-bold tabular-nums text-white">
+                {item.value}
+              </p>
+              {item.subValue && (
+                <p className="text-xs tabular-nums text-zinc-500">
+                  {item.subValue}
+                </p>
+              )}
+              <p className="text-xs text-zinc-400">{item.label}</p>
+            </div>
+          </>
+        )
+        const className =
+          'glass flex items-center gap-3 rounded-2xl p-4 transition-colors'
+
+        return item.href ? (
+          <Link
+            key={item.label}
+            href={item.href}
+            className={cn(
+              className,
+              'hover:border-brand/20 hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring',
             )}
-            <p className="text-xs text-zinc-500">{item.label}</p>
+            aria-label={`${item.label} : ${item.value}. Ouvrir l'onglet`}
+          >
+            {content}
+          </Link>
+        ) : (
+          <div key={item.label} className={className}>
+            {content}
           </div>
-        </div>
-      ))}
+        )
+      })}
     </div>
   )
 }

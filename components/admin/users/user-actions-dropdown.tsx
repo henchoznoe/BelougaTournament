@@ -11,7 +11,6 @@
 import {
   Ban,
   Eye,
-  Loader2,
   MoreHorizontal,
   ShieldCheck,
   ShieldOff,
@@ -20,16 +19,12 @@ import {
 } from 'lucide-react'
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
+import { AdminLink as Link } from '@/components/admin/ui/admin-link'
+import { ConfirmDialog } from '@/components/admin/ui/confirm-dialog'
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+  getUserActionCopy,
+  type UserConfirmAction,
+} from '@/components/admin/users/user-action-copy'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -38,7 +33,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { PendingLink as Link } from '@/components/ui/pending-link'
 import {
   deleteUser,
   demoteAdmin,
@@ -56,8 +50,6 @@ interface UserActionsDropdownProps {
   viewerIsSuperAdmin: boolean
 }
 
-type ConfirmAction = 'promote' | 'demote' | 'delete' | 'unban'
-
 /** Returns true when a user row has an active ban (not expired). */
 const isRowBanned = (user: UserRow): boolean => {
   if (!user.bannedAt) return false
@@ -70,7 +62,9 @@ export const UserActionsDropdown = ({
   viewerIsSuperAdmin,
 }: UserActionsDropdownProps) => {
   const [isPending, startTransition] = useTransition()
-  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null)
+  const [confirmAction, setConfirmAction] = useState<UserConfirmAction | null>(
+    null,
+  )
   const [banOpen, setBanOpen] = useState(false)
 
   const banned = isRowBanned(user)
@@ -82,11 +76,8 @@ export const UserActionsDropdown = ({
 
   const hasRoleActions = canPromoteToAdmin || canDemoteAdmin
   const hasBanActions = canBan || canUnban
-  const hasActions = hasRoleActions || canDelete || hasBanActions
 
-  if (!hasActions) return null
-
-  const executeAction = (action: ConfirmAction) => {
+  const executeAction = (action: UserConfirmAction) => {
     startTransition(async () => {
       let result: ActionState
 
@@ -115,35 +106,10 @@ export const UserActionsDropdown = ({
     })
   }
 
-  const getConfirmTitle = (): string => {
-    switch (confirmAction) {
-      case 'promote':
-        return 'Promouvoir admin'
-      case 'demote':
-        return 'Rétrograder à joueur'
-      case 'delete':
-        return "Supprimer l'utilisateur"
-      case 'unban':
-        return 'Lever le bannissement'
-      default:
-        return ''
-    }
-  }
-
-  const getConfirmDescription = (): string => {
-    switch (confirmAction) {
-      case 'promote':
-        return `${user.name} sera promu au rôle d'admin.`
-      case 'demote':
-        return `${user.name} sera rétrogradé à joueur.`
-      case 'delete':
-        return `${user.name} sera définitivement supprimé. Toutes les données associées (inscriptions, équipes, etc.) seront supprimées.`
-      case 'unban':
-        return `Le bannissement de ${user.name} sera levé immédiatement.`
-      default:
-        return ''
-    }
-  }
+  const displayName = user.displayName || user.name
+  const copy = confirmAction
+    ? getUserActionCopy(confirmAction, displayName)
+    : null
 
   return (
     <>
@@ -152,7 +118,7 @@ export const UserActionsDropdown = ({
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={`Actions pour ${user.name}`}
+            aria-label={`Actions pour ${user.displayName || user.name}`}
             className="text-zinc-400 hover:text-zinc-200"
             onClick={e => e.stopPropagation()}
           >
@@ -167,7 +133,7 @@ export const UserActionsDropdown = ({
           <DropdownMenuItem asChild>
             <Link href={ROUTES.ADMIN_USER_DETAIL(user.id)}>
               <Eye className="size-4" />
-              Voir le profil
+              Voir l'utilisateur
             </Link>
           </DropdownMenuItem>
 
@@ -176,14 +142,14 @@ export const UserActionsDropdown = ({
               <DropdownMenuSeparator className="bg-white/5" />
               {canPromoteToAdmin && (
                 <DropdownMenuItem onClick={() => setConfirmAction('promote')}>
-                  <ShieldCheck className="size-4 text-blue-400" />
+                  <ShieldCheck />
                   Promouvoir admin
                 </DropdownMenuItem>
               )}
               {canDemoteAdmin && (
                 <DropdownMenuItem onClick={() => setConfirmAction('demote')}>
-                  <ShieldOff className="size-4 text-orange-400" />
-                  Rétrograder à joueur
+                  <ShieldOff />
+                  Retirer le rôle admin
                 </DropdownMenuItem>
               )}
             </>
@@ -194,20 +160,17 @@ export const UserActionsDropdown = ({
               <DropdownMenuSeparator className="bg-white/5" />
               {canBan && (
                 <DropdownMenuItem
+                  variant="destructive"
                   onClick={() => setBanOpen(true)}
-                  className="text-red-400 focus:text-red-400"
                 >
                   <Ban className="size-4" />
                   Bannir
                 </DropdownMenuItem>
               )}
               {canUnban && (
-                <DropdownMenuItem
-                  onClick={() => setConfirmAction('unban')}
-                  className="text-emerald-400 focus:text-emerald-400"
-                >
+                <DropdownMenuItem onClick={() => setConfirmAction('unban')}>
                   <Unlock className="size-4" />
-                  Lever le ban
+                  Lever le bannissement
                 </DropdownMenuItem>
               )}
             </>
@@ -220,8 +183,8 @@ export const UserActionsDropdown = ({
                 variant="destructive"
                 onClick={() => setConfirmAction('delete')}
               >
-                <Trash2 className="size-4" />
-                Supprimer
+                <Trash2 />
+                Supprimer l'utilisateur
               </DropdownMenuItem>
             </>
           )}
@@ -231,37 +194,17 @@ export const UserActionsDropdown = ({
       {/* Ban dialog (quick ban from table row) */}
       <BanDialog user={user} open={banOpen} onOpenChange={setBanOpen} />
 
-      <AlertDialog
-        open={!!confirmAction}
+      <ConfirmDialog
+        open={confirmAction !== null}
         onOpenChange={open => !open && setConfirmAction(null)}
-      >
-        <AlertDialogContent className="border-white/10 bg-zinc-950">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-white">
-              {getConfirmTitle()}
-            </AlertDialogTitle>
-            <AlertDialogDescription className="text-zinc-400">
-              {getConfirmDescription()}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel
-              disabled={isPending}
-              className="border-white/10 bg-white/5 text-zinc-300 hover:bg-white/10"
-            >
-              Annuler
-            </AlertDialogCancel>
-            <AlertDialogAction
-              disabled={isPending}
-              onClick={() => confirmAction && executeAction(confirmAction)}
-              variant={confirmAction === 'delete' ? 'destructive' : 'default'}
-            >
-              {isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
-              Confirmer
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={copy?.title ?? ''}
+        description={copy?.description ?? ''}
+        consequences={copy?.consequences}
+        tone={copy?.tone}
+        confirmLabel={copy?.confirmLabel ?? ''}
+        onConfirm={() => confirmAction && executeAction(confirmAction)}
+        isPending={isPending}
+      />
     </>
   )
 }

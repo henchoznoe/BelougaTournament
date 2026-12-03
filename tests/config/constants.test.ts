@@ -15,11 +15,8 @@ import {
   NOON_UTC_SUFFIX,
   SEARCH_CONFIG,
   SETTINGS_SINGLETON_ID,
-  TOURNAMENT_STATUS_LABELS,
-  TOURNAMENT_STATUS_STYLES,
   TWITCH_USERNAME_MAX_LENGTH,
 } from '@/lib/config/constants'
-import { TournamentStatus } from '@/prisma/generated/prisma/enums'
 
 // ---------------------------------------------------------------------------
 // Tests
@@ -95,22 +92,6 @@ describe('SEARCH_CONFIG', () => {
 describe('TWITCH_USERNAME_MAX_LENGTH', () => {
   it('is 25', () => {
     expect(TWITCH_USERNAME_MAX_LENGTH).toBe(25)
-  })
-})
-
-describe('TOURNAMENT_STATUS_LABELS', () => {
-  it('has a label for every TournamentStatus', () => {
-    for (const status of Object.values(TournamentStatus)) {
-      expect(TOURNAMENT_STATUS_LABELS[status]).toBeTypeOf('string')
-    }
-  })
-})
-
-describe('TOURNAMENT_STATUS_STYLES', () => {
-  it('has a style for every TournamentStatus', () => {
-    for (const status of Object.values(TournamentStatus)) {
-      expect(TOURNAMENT_STATUS_STYLES[status]).toBeTypeOf('string')
-    }
   })
 })
 

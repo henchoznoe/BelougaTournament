@@ -42,6 +42,6 @@ export const updateSettings = authenticatedAction({
       create: { id: SETTINGS_SINGLETON_ID, ...payload },
     })
 
-    return { success: true, message: 'Les paramètres ont été mis à jour.' }
+    return { success: true, message: 'Paramètres enregistrés.' }
   },
 })

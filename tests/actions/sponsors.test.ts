@@ -101,7 +101,7 @@ describe('createSponsor', () => {
 
     expect(await createSponsor(VALID_SPONSOR_INPUT)).toEqual({
       success: false,
-      message: 'Unauthorized',
+      message: "Vous n'avez pas les droits pour cette action.",
     })
   })
 
@@ -113,14 +113,19 @@ describe('createSponsor', () => {
 
     expect(await createSponsor(VALID_SPONSOR_INPUT)).toEqual({
       success: false,
-      message: 'Unauthorized',
+      message: "Vous n'avez pas les droits pour cette action.",
     })
   })
 
-  it('creates a sponsor and returns success', async () => {
+  it('creates a sponsor and returns its id so the form can open it', async () => {
+    mockSponsorCreate.mockResolvedValueOnce({ id: 'sponsor-new' })
     const result = await createSponsor(VALID_SPONSOR_INPUT)
 
-    expect(result).toEqual({ success: true, message: 'Le sponsor a été créé.' })
+    expect(result).toEqual({
+      success: true,
+      message: 'Le sponsor a été créé.',
+      data: { id: 'sponsor-new' },
+    })
     expect(mockSponsorCreate).toHaveBeenCalledWith({
       data: {
         name: 'Acme Corp',
@@ -148,7 +153,9 @@ describe('createSponsor', () => {
     const result = await createSponsor({ ...VALID_SPONSOR_INPUT, name: '' })
 
     expect(result.success).toBe(false)
-    expect(result.message).toBe('Validation error')
+    expect(result.message).toBe(
+      'Certaines données sont invalides. Vérifiez le formulaire.',
+    )
   })
 
   it('returns validation error when imageUrls is empty', async () => {
@@ -158,7 +165,9 @@ describe('createSponsor', () => {
     })
 
     expect(result.success).toBe(false)
-    expect(result.message).toBe('Validation error')
+    expect(result.message).toBe(
+      'Certaines données sont invalides. Vérifiez le formulaire.',
+    )
   })
 
   it('returns Internal server error when prisma create throws', async () => {
@@ -166,7 +175,10 @@ describe('createSponsor', () => {
 
     const result = await createSponsor(VALID_SPONSOR_INPUT)
 
-    expect(result).toEqual({ success: false, message: 'Internal server error' })
+    expect(result).toEqual({
+      success: false,
+      message: 'Une erreur interne est survenue. Réessayez.',
+    })
   })
 })
 
@@ -188,7 +200,7 @@ describe('updateSponsor', () => {
       await updateSponsor({ ...VALID_SPONSOR_INPUT, id: VALID_UUID }),
     ).toEqual({
       success: false,
-      message: 'Unauthorized',
+      message: "Vous n'avez pas les droits pour cette action.",
     })
   })
 
@@ -227,7 +239,9 @@ describe('updateSponsor', () => {
     })
 
     expect(result.success).toBe(false)
-    expect(result.message).toBe('Validation error')
+    expect(result.message).toBe(
+      'Certaines données sont invalides. Vérifiez le formulaire.',
+    )
   })
 
   it('returns Internal server error when prisma update throws', async () => {
@@ -238,7 +252,10 @@ describe('updateSponsor', () => {
       id: VALID_UUID,
     })
 
-    expect(result).toEqual({ success: false, message: 'Internal server error' })
+    expect(result).toEqual({
+      success: false,
+      message: 'Une erreur interne est survenue. Réessayez.',
+    })
   })
 })
 
@@ -258,7 +275,7 @@ describe('deleteSponsor', () => {
 
     expect(await deleteSponsor({ id: VALID_UUID })).toEqual({
       success: false,
-      message: 'Unauthorized',
+      message: "Vous n'avez pas les droits pour cette action.",
     })
   })
 
@@ -270,7 +287,7 @@ describe('deleteSponsor', () => {
 
     expect(await deleteSponsor({ id: VALID_UUID })).toEqual({
       success: false,
-      message: 'Unauthorized',
+      message: "Vous n'avez pas les droits pour cette action.",
     })
   })
 
@@ -296,7 +313,9 @@ describe('deleteSponsor', () => {
     const result = await deleteSponsor({ id: 'bad-id' })
 
     expect(result.success).toBe(false)
-    expect(result.message).toBe('Validation error')
+    expect(result.message).toBe(
+      'Certaines données sont invalides. Vérifiez le formulaire.',
+    )
   })
 
   it('returns a Prisma error message for P2025 (record not found)', async () => {
@@ -334,7 +353,7 @@ describe('toggleSponsorStatus', () => {
 
     expect(await toggleSponsorStatus({ id: VALID_UUID })).toEqual({
       success: false,
-      message: 'Unauthorized',
+      message: "Vous n'avez pas les droits pour cette action.",
     })
   })
 
@@ -346,7 +365,7 @@ describe('toggleSponsorStatus', () => {
 
     expect(await toggleSponsorStatus({ id: VALID_UUID })).toEqual({
       success: false,
-      message: 'Unauthorized',
+      message: "Vous n'avez pas les droits pour cette action.",
     })
   })
 
@@ -399,7 +418,9 @@ describe('toggleSponsorStatus', () => {
     const result = await toggleSponsorStatus({ id: 'bad-id' })
 
     expect(result.success).toBe(false)
-    expect(result.message).toBe('Validation error')
+    expect(result.message).toBe(
+      'Certaines données sont invalides. Vérifiez le formulaire.',
+    )
   })
 
   it('returns Internal server error when prisma update throws', async () => {
@@ -407,6 +428,9 @@ describe('toggleSponsorStatus', () => {
 
     const result = await toggleSponsorStatus({ id: VALID_UUID })
 
-    expect(result).toEqual({ success: false, message: 'Internal server error' })
+    expect(result).toEqual({
+      success: false,
+      message: 'Une erreur interne est survenue. Réessayez.',
+    })
   })
 })

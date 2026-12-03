@@ -179,7 +179,10 @@ describe('authenticatedAction — authentication', () => {
 
     const result = await action({ name: 'test' })
 
-    expect(result).toEqual({ success: false, message: 'Unauthorized' })
+    expect(result).toEqual({
+      success: false,
+      message: "Vous n'avez pas les droits pour cette action.",
+    })
   })
 
   it('returns Unauthorized when session has no user', async () => {
@@ -192,7 +195,10 @@ describe('authenticatedAction — authentication', () => {
 
     const result = await action({ name: 'test' })
 
-    expect(result).toEqual({ success: false, message: 'Unauthorized' })
+    expect(result).toEqual({
+      success: false,
+      message: "Vous n'avez pas les droits pour cette action.",
+    })
   })
 
   it('calls the handler when session is valid and no role is required', async () => {
@@ -228,7 +234,7 @@ describe('authenticatedAction — role checking', () => {
 
     expect(await action({ name: 'test' })).toEqual({
       success: false,
-      message: 'Unauthorized',
+      message: "Vous n'avez pas les droits pour cette action.",
     })
   })
 
@@ -286,7 +292,7 @@ describe('authenticatedAction — role checking', () => {
 
     expect(await action({ name: 'test' })).toEqual({
       success: false,
-      message: 'Unauthorized',
+      message: "Vous n'avez pas les droits pour cette action.",
     })
   })
 })
@@ -309,7 +315,9 @@ describe('authenticatedAction — input validation', () => {
     const result = await action({ name: '' })
 
     expect(result.success).toBe(false)
-    expect(result.message).toBe('Validation error')
+    expect(result.message).toBe(
+      'Certaines données sont invalides. Vérifiez le formulaire.',
+    )
     expect(result.errors).toBeDefined()
   })
 
@@ -377,7 +385,10 @@ describe('authenticatedAction — error handling', () => {
 
     const result = await action({ name: 'test' })
 
-    expect(result).toEqual({ success: false, message: 'Internal server error' })
+    expect(result).toEqual({
+      success: false,
+      message: 'Une erreur interne est survenue. Réessayez.',
+    })
     // Unexpected errors are reported to PostHog, attributed to the user.
     expect(mockCaptureServerException).toHaveBeenCalledWith(
       expect.any(Error),
@@ -396,7 +407,10 @@ describe('authenticatedAction — error handling', () => {
 
     const result = await action({ name: 'test' })
 
-    expect(result).toEqual({ success: false, message: 'Internal server error' })
+    expect(result).toEqual({
+      success: false,
+      message: 'Une erreur interne est survenue. Réessayez.',
+    })
   })
 })
 
@@ -414,7 +428,9 @@ describe('publicAction — input validation', () => {
     const result = await action({ name: '' })
 
     expect(result.success).toBe(false)
-    expect(result.message).toBe('Validation error')
+    expect(result.message).toBe(
+      'Certaines données sont invalides. Vérifiez le formulaire.',
+    )
     expect(result.errors).toBeDefined()
   })
 
@@ -467,7 +483,10 @@ describe('publicAction — error handling', () => {
 
     const result = await action({ name: 'test' })
 
-    expect(result).toEqual({ success: false, message: 'Internal server error' })
+    expect(result).toEqual({
+      success: false,
+      message: 'Une erreur interne est survenue. Réessayez.',
+    })
   })
 
   it('does not require authentication', async () => {

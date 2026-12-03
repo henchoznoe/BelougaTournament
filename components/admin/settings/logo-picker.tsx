@@ -48,7 +48,7 @@ export const LogoPicker = ({ value, onChange }: LogoPickerProps) => {
     const data = (await res.json()) as { url?: string; error?: string }
 
     if (!res.ok || !data.url) {
-      toast.error(data.error ?? `Erreur lors de l'upload de ${file.name}.`)
+      toast.error(data.error ?? `L'import de ${file.name} a échoué.`)
       return null
     }
 
@@ -75,7 +75,7 @@ export const LogoPicker = ({ value, onChange }: LogoPickerProps) => {
         }
       } catch (error) {
         console.error(`Error uploading ${file.name}:`, error)
-        toast.error(`Erreur lors de l'upload de ${file.name}.`)
+        toast.error(`L'import de ${file.name} a échoué.`)
       }
       setUploadingCount(prev => prev - 1)
     }
@@ -201,7 +201,7 @@ export const LogoPicker = ({ value, onChange }: LogoPickerProps) => {
       <div className="space-y-2.5">
         <div className="flex items-center gap-2">
           <div className="h-px flex-1 bg-white/5" />
-          <span className="text-[10px] font-medium uppercase tracking-widest text-zinc-400">
+          <span className="text-xs font-medium text-zinc-400">
             Galerie{!isLoading && ` · ${blobs.length.toString()}`}
           </span>
           <div className="h-px flex-1 bg-white/5" />

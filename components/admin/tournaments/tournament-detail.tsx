@@ -29,7 +29,7 @@ export const TournamentOverview = ({ tournament }: TournamentOverviewProps) => {
       <div className="flex flex-wrap gap-4 text-xs text-zinc-600">
         <span>Créé le {formatDate(tournament.createdAt)}</span>
         <span>Modifié le {formatDate(tournament.updatedAt)}</span>
-        <span className="font-mono">ID: {tournament.id}</span>
+        <span className="font-mono">ID : {tournament.id}</span>
       </div>
     </div>
   )

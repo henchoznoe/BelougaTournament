@@ -11,6 +11,7 @@ import { connection } from 'next/server'
 import { cache } from 'react'
 import { logger } from '@/lib/core/logger'
 import prisma from '@/lib/core/prisma'
+import { ADMIN_PAYMENT_HISTORY_SELECT } from '@/lib/services/admin-payment-select'
 import type { UserDetail, UserProfile, UserRow } from '@/lib/types/user'
 
 /** Minimal active ban payload for rendering the public ban banner. */
@@ -144,20 +145,11 @@ export const getUserById = cache(
               },
               team: {
                 select: {
+                  id: true,
                   name: true,
                 },
               },
-              payments: {
-                orderBy: { createdAt: 'desc' },
-                select: {
-                  id: true,
-                  amount: true,
-                  currency: true,
-                  status: true,
-                  paidAt: true,
-                  refundAmount: true,
-                },
-              },
+              payments: ADMIN_PAYMENT_HISTORY_SELECT,
             },
           },
         },

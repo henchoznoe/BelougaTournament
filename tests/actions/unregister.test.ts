@@ -856,7 +856,7 @@ describe('unregisterFromTournament — SOLO paid, waiveRefund outside window', (
     vi.useRealTimers()
   })
 
-  it('ignores waiveRefund and cancels normally without Stripe or FORFEITED status', async () => {
+  it('ignores waiveRefund outside the window and records the kept fee as FORFEITED', async () => {
     const result = await unregisterFromTournament({
       tournamentId: TOURNAMENT_UUID,
       waiveRefund: true,
@@ -865,8 +865,16 @@ describe('unregisterFromTournament — SOLO paid, waiveRefund outside window', (
     expect(result.success).toBe(true)
     expect(result.message).not.toContain('renoncé')
     expect(mockRefundsCreate).not.toHaveBeenCalled()
-    // Payment should NOT be set to FORFEITED since we're outside the window
-    expect(mockPaymentUpdate).not.toHaveBeenCalledWith(
+    // No refund outside the window: the paid fee is kept, so it is marked FORFEITED
+    // exactly like any other cancellation without refund.
+    expect(mockRegistrationUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          paymentStatus: PaymentStatus.FORFEITED,
+        }),
+      }),
+    )
+    expect(mockPaymentUpdate).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ status: PaymentStatus.FORFEITED }),
       }),

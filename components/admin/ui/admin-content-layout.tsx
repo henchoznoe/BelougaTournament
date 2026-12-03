@@ -15,11 +15,14 @@ interface BreadcrumbSegment {
 }
 
 interface AdminContentLayoutProps {
+  /** Breadcrumb below the "Tableau de bord" root (empty on the dashboard itself). */
   segments: BreadcrumbSegment[]
   icon: LucideIcon
   title: string
   titleExtra?: React.ReactNode
-  subtitle?: string
+  /** One sentence telling the admin what this page is for. */
+  subtitle?: React.ReactNode
+  /** Page actions, right-aligned. The main action (e.g. "Créer un tournoi") goes last. */
   headerRight?: React.ReactNode
   children: React.ReactNode
 }
@@ -50,10 +53,14 @@ export const AdminContentLayout = ({
               {titleExtra}
             </div>
           )}
-          {subtitle && <p className="text-sm text-zinc-400">{subtitle}</p>}
+          {subtitle && (
+            <p className="max-w-prose text-sm text-zinc-400">{subtitle}</p>
+          )}
         </div>
         {headerRight && (
-          <div className="flex max-w-full flex-wrap gap-2">{headerRight}</div>
+          <div className="flex max-w-full shrink-0 flex-wrap gap-2">
+            {headerRight}
+          </div>
         )}
       </div>
 

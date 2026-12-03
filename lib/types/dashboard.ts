@@ -40,7 +40,9 @@ export type RecentRegistration = {
   id: string
   createdAt: Date
   user: {
+    id: string
     name: string
+    displayName: string
     image: string | null
   }
   tournament: {

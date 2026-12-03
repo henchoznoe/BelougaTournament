@@ -192,6 +192,7 @@ const createRegistration = (
   overrides: Partial<{
     id: string
     userId: string
+    status: RegistrationStatus
     paymentRequiredSnapshot: boolean
     paymentStatus: PaymentStatus
     payments: ReturnType<typeof createLatestPayment>[]
@@ -201,6 +202,7 @@ const createRegistration = (
 ) => ({
   id: overrides.id ?? REG_UUID,
   userId: overrides.userId ?? USER_UUID,
+  status: overrides.status ?? RegistrationStatus.CONFIRMED,
   paymentRequiredSnapshot: overrides.paymentRequiredSnapshot ?? false,
   paymentStatus: overrides.paymentStatus ?? PaymentStatus.NOT_REQUIRED,
   payments: overrides.payments ?? [],
@@ -266,7 +268,7 @@ describe('registration admin actions', () => {
     expect(await adminDeleteRegistration({ registrationId: REG_UUID })).toEqual(
       {
         success: false,
-        message: 'Unauthorized',
+        message: "Vous n'avez pas les droits pour cette action.",
       },
     )
   })
@@ -278,7 +280,7 @@ describe('registration admin actions', () => {
     expect(await adminDeleteRegistration({ registrationId: REG_UUID })).toEqual(
       {
         success: true,
-        message: "L'inscription de Alice a été supprimée.",
+        message: "L'inscription de Alice a été annulée.",
       },
     )
   })
@@ -325,7 +327,7 @@ describe('registration admin actions', () => {
     expect(await adminDeleteRegistration({ registrationId: REG_UUID })).toEqual(
       {
         success: true,
-        message: "L'inscription de Alice a été supprimée.",
+        message: "L'inscription de Alice a été annulée.",
       },
     )
     expect(mockTxTeamMemberDeleteMany).not.toHaveBeenCalled()
@@ -342,7 +344,7 @@ describe('registration admin actions', () => {
     expect(await adminDeleteRegistration({ registrationId: REG_UUID })).toEqual(
       {
         success: true,
-        message: "L'inscription de Alice a été supprimée.",
+        message: "L'inscription de Alice a été annulée.",
       },
     )
     expect(mockTxTeamMemberDeleteMany).toHaveBeenCalledWith({
@@ -624,7 +626,7 @@ describe('registration admin actions', () => {
       }),
     ).toEqual({
       success: false,
-      message: 'Internal server error',
+      message: 'Une erreur interne est survenue. Réessayez.',
     })
   })
 
@@ -700,6 +702,38 @@ describe('registration admin actions', () => {
       },
     )
     expect(mockRefundCreate).toHaveBeenCalledOnce()
+  })
+
+  it('refunds a registration that was cancelled without refund (FORFEITED)', async () => {
+    mockRegistrationFindUnique.mockResolvedValue(
+      createRegistration({
+        status: RegistrationStatus.CANCELLED,
+        paymentRequiredSnapshot: true,
+        paymentStatus: PaymentStatus.FORFEITED,
+        payments: [createLatestPayment()],
+      }),
+    )
+    mockTransaction.mockResolvedValueOnce(undefined)
+
+    expect(await adminRefundRegistration({ registrationId: REG_UUID })).toEqual(
+      {
+        success: true,
+        message: "L'inscription de Alice a été remboursée.",
+      },
+    )
+    expect(mockRefundCreate).toHaveBeenCalledOnce()
+    // Only the payment state changes: the original cancellation is kept as is.
+    expect(mockRegistrationUpdate).toHaveBeenCalledWith({
+      where: { id: REG_UUID },
+      data: { paymentStatus: PaymentStatus.REFUNDED },
+    })
+    expect(mockTxPaymentUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: PaymentStatus.REFUNDED }),
+      }),
+    )
+    expect(mockTxRegistrationUpdate).not.toHaveBeenCalled()
+    expect(mockTeamMemberFindFirst).not.toHaveBeenCalled()
   })
 
   it('keeps the registration intact when the Stripe refund fails', async () => {

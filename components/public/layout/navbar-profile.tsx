@@ -115,7 +115,7 @@ export const NavbarProfile = ({
                   className="w-full cursor-pointer focus:bg-white/5 focus:text-white"
                 >
                   <LayoutDashboard className="mr-2 size-4" />
-                  <span>Tableau de bord</span>
+                  <span>Administration</span>
                 </Link>
               </DropdownMenuItem>
             </>
@@ -178,7 +178,7 @@ export const NavbarProfile = ({
           >
             <Link href={ROUTES.ADMIN_DASHBOARD}>
               <LayoutDashboard className="size-4" />
-              Dashboard Admin
+              Administration
             </Link>
           </Button>
         )}

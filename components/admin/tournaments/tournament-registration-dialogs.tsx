@@ -11,16 +11,7 @@
 import { Loader2 } from 'lucide-react'
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import { ConfirmDialog } from '@/components/admin/ui/confirm-dialog'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -44,16 +35,13 @@ import {
   adminRefundRegistration,
   adminUpdateRegistrationFields,
 } from '@/lib/actions/registrations'
-import {
-  adminChangeTeam,
-  adminUpdateTeamName,
-} from '@/lib/actions/registrations-team'
-import { VALIDATION_LIMITS } from '@/lib/config/constants'
+import { adminChangeTeam } from '@/lib/actions/registrations-team'
 import type {
   TeamItem,
   TournamentFieldItem,
   TournamentRegistrationItem,
 } from '@/lib/types/tournament'
+import { isActiveRegistration } from '@/lib/utils/registration-status'
 import { parseFieldValues } from '@/lib/utils/tournament-helpers'
 import { FieldType, PaymentStatus } from '@/prisma/generated/prisma/enums'
 
@@ -282,35 +270,24 @@ export const DeleteRegistrationDialog = ({
     })
   }
 
+  const isPaid = registration.paymentStatus === PaymentStatus.PAID
+
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            Supprimer l'inscription de {displayName} ?
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            Cette action supprimera l'inscription.
-            {registration.team && ' Le joueur sera retiré de son équipe.'}
-            {registration.paymentStatus === PaymentStatus.PAID && (
-              <>
-                {' '}
-                <span className="font-semibold text-amber-400">
-                  Attention : le paiement ne sera pas automatiquement remboursé.
-                </span>
-              </>
-            )}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={isPending}>Annuler</AlertDialogCancel>
-          <AlertDialogAction onClick={handleDelete} disabled={isPending}>
-            {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
-            Supprimer
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      tone="danger"
+      title={`Annuler l'inscription de ${displayName} ?`}
+      description="Le joueur ne participe plus au tournoi."
+      consequences={[
+        registration.team && 'Il quitte son équipe.',
+        isPaid &&
+          "Ses frais d'inscription ne sont pas remboursés : l'inscription passe en « Non remboursé ». Pour les rendre, utilisez plutôt « Rembourser ».",
+      ]}
+      confirmLabel="Annuler l'inscription"
+      onConfirm={handleDelete}
+      isPending={isPending}
+    />
   )
 }
 
@@ -346,106 +323,22 @@ export const RefundRegistrationDialog = ({
   }
 
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Rembourser {displayName} ?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Un remboursement Stripe sera initié pour cette inscription. Le
-            joueur sera désinscrit et retiré de son équipe le cas échéant.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={isPending}>Annuler</AlertDialogCancel>
-          <AlertDialogAction onClick={handleRefund} disabled={isPending}>
-            {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
-            Rembourser
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  )
-}
-
-// ─── Rename Team Dialog ───────────────────────────────────────────────────────
-
-interface RenameTeamDialogProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  registration: TournamentRegistrationItem
-}
-
-export const RenameTeamDialog = ({
-  open,
-  onOpenChange,
-  registration,
-}: RenameTeamDialogProps) => {
-  const [isPending, startTransition] = useTransition()
-  const [newTeamName, setNewTeamName] = useState(registration.team?.name ?? '')
-
-  const handleRename = () => {
-    const teamId = registration.team?.id
-    if (!teamId) return
-    startTransition(async () => {
-      const result = await adminUpdateTeamName({
-        teamId,
-        name: newTeamName.trim(),
-      })
-      if (result.success) {
-        toast.success(result.message)
-      } else {
-        toast.error(result.message ?? 'Une erreur est survenue.')
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={`Rembourser ${displayName} ?`}
+      description={
+        isActiveRegistration(registration.status)
+          ? "Les frais d'inscription sont remboursés via Stripe et l'inscription est annulée."
+          : "Les frais d'inscription sont remboursés via Stripe. L'inscription reste annulée."
       }
-      onOpenChange(false)
-    })
-  }
-
-  if (!registration.team) return null
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Renommer l'équipe</DialogTitle>
-          <DialogDescription>
-            Équipe actuelle : {registration.team.name}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="space-y-2">
-          <Label htmlFor="admin-rename-team" className="text-sm">
-            Nouveau nom
-          </Label>
-          <Input
-            id="admin-rename-team"
-            value={newTeamName}
-            onChange={e => setNewTeamName(e.target.value)}
-            maxLength={VALIDATION_LIMITS.TEAM_NAME_MAX}
-            disabled={isPending}
-          />
-        </div>
-        <DialogFooter>
-          <Button
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-            disabled={isPending}
-          >
-            Annuler
-          </Button>
-          <Button
-            onClick={handleRename}
-            disabled={
-              isPending ||
-              newTeamName.trim().length < VALIDATION_LIMITS.TEAM_NAME_MIN ||
-              newTeamName.trim() === registration.team.name
-            }
-          >
-            {isPending ? (
-              <Loader2 className="mr-2 size-4 animate-spin" />
-            ) : null}
-            Renommer
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      consequences={[
+        registration.team && 'Le joueur quitte son équipe.',
+        "Le montant rendu est diminué des frais Stripe ; un éventuel don n'est pas remboursé.",
+      ]}
+      confirmLabel="Rembourser"
+      onConfirm={handleRefund}
+      isPending={isPending}
+    />
   )
 }

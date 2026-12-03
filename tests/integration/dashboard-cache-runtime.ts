@@ -316,7 +316,7 @@ try {
     await dashboard(secondCookie),
     /Total encaissé 5\.00 CHF 1 paiement/,
   )
-  assert.match(await dashboard(cookie), /Capital net Belouga 5\.00 CHF/)
+  assert.match(await dashboard(cookie), /Revenu net 5\.00 CHF/)
   const duplicate = await webhook(
     'checkout.session.completed',
     completed,
@@ -342,7 +342,7 @@ try {
     balance_transaction: { fee: 44 },
   })
   const withFees = await dashboard(secondCookie)
-  assert.match(withFees, /Capital net Belouga 4\.56 CHF/)
+  assert.match(withFees, /Revenu net 4\.56 CHF/)
   assert.match(withFees, /Frais Stripe 0\.44 CHF/)
   report('Fee backfill immediately updates net revenue and Stripe fees')
 
@@ -353,7 +353,7 @@ try {
   })
   const refunded = await dashboard(secondCookie)
   assert.match(refunded, /Remboursé 5\.00 CHF 1 remboursement/)
-  assert.match(refunded, /Capital net Belouga -0\.44 CHF/)
+  assert.match(refunded, /Revenu net -0\.44 CHF/)
   report('Refund webhook immediately updates the warmed finance widget')
 } finally {
   await prisma.sponsor.deleteMany({ where: { name: prefix } })

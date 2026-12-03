@@ -10,8 +10,8 @@
 
 import { AlertTriangle, ArrowLeft, RotateCcw } from 'lucide-react'
 import { useEffect } from 'react'
+import { AdminLink as Link } from '@/components/admin/ui/admin-link'
 import { Button } from '@/components/ui/button'
-import { PendingLink as Link } from '@/components/ui/pending-link'
 import { ROUTES } from '@/lib/config/routes'
 import { posthogBrowser as posthog } from '@/lib/utils/posthog-browser'
 
@@ -34,14 +34,15 @@ const AdminErrorPage = ({ error, reset }: ErrorPageProps) => {
       </div>
       <div className="text-center">
         <h1 className="text-2xl font-bold tracking-tight">
-          Oops, quelque chose s&apos;est mal passé
+          Cette page n&apos;a pas pu s&apos;afficher
         </h1>
         <p className="mt-2 text-sm text-zinc-400">
-          Une erreur inattendue s&apos;est produite sur cette page.
+          Une erreur est survenue en la chargeant. Réessayez ; si le problème
+          continue, transmettez la référence ci-dessous.
         </p>
         {error.digest && (
           <p className="mt-1 font-mono text-xs text-zinc-600">
-            Digest : {error.digest}
+            Référence : {error.digest}
           </p>
         )}
       </div>
@@ -49,7 +50,7 @@ const AdminErrorPage = ({ error, reset }: ErrorPageProps) => {
         <Button asChild variant="ghost" className="text-zinc-400">
           <Link href={ROUTES.ADMIN_DASHBOARD}>
             <ArrowLeft className="mr-2 size-4" />
-            Tableau de bord
+            Retour au tableau de bord
           </Link>
         </Button>
         <Button

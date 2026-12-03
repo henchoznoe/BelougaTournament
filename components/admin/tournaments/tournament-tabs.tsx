@@ -10,7 +10,7 @@
 
 import { ClipboardList, LayoutDashboard, Users } from 'lucide-react'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { PendingLink } from '@/components/ui/pending-link'
+import { AdminLink as PendingLink } from '@/components/admin/ui/admin-link'
 import { cn } from '@/lib/utils/cn'
 import { TournamentFormat } from '@/prisma/generated/prisma/enums'
 
@@ -43,10 +43,8 @@ export const TournamentTabNav = ({ format }: TournamentTabNavProps) => {
   const currentTab: TournamentTab = isValidTab(rawTab) ? rawTab : 'overview'
 
   const tabHref = (tab: TournamentTab) => {
-    const params = new URLSearchParams(searchParams.toString())
-    if (tab === 'overview') params.delete('tab')
-    else params.set('tab', tab)
-    return `${pathname}${params.size ? `?${params}` : ''}`
+    // Start each tab fresh: list state (page, filters) belongs to the tab it came from.
+    return tab === 'overview' ? pathname : `${pathname}?tab=${tab}`
   }
 
   const visibleTabs = TABS.filter(

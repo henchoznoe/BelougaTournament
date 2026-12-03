@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   DonationType,
   FieldType,
+  PaymentStatus,
   RefundPolicyType,
   RegistrationType,
   Role,
@@ -247,7 +248,7 @@ describe('tournament admin actions', () => {
 
     expect(await createTournament(VALID_TOURNAMENT_INPUT)).toEqual({
       success: false,
-      message: 'Unauthorized',
+      message: "Vous n'avez pas les droits pour cette action.",
     })
   })
 
@@ -639,25 +640,32 @@ describe('tournament admin actions', () => {
     ).toEqual({ success: true, message: 'Le tournoi a été mis à jour.' })
   })
 
-  it('updates tournament status for admins', async () => {
-    expect(
-      await updateTournamentStatus({
-        id: TOURNAMENT_UUID,
-        status: TournamentStatus.PUBLISHED,
-      }),
-    ).toEqual({
-      success: true,
-      message: 'Le statut du tournoi a été mis à jour.',
-    })
-  })
+  it.each([
+    [TournamentStatus.PUBLISHED, 'Tournoi publié.'],
+    [TournamentStatus.ARCHIVED, 'Tournoi archivé.'],
+    [TournamentStatus.DRAFT, 'Tournoi remis en brouillon.'],
+  ])(
+    'confirms the %s status change with a matching toast',
+    async (status, message) => {
+      expect(
+        await updateTournamentStatus({ id: TOURNAMENT_UUID, status }),
+      ).toEqual({ success: true, message })
+    },
+  )
 
-  it('rejects deleting a tournament that still has paid registrations', async () => {
+  it('rejects deleting a tournament that still holds paid or kept fees', async () => {
     mockRegistrationCount.mockResolvedValueOnce(1)
 
     expect(await deleteTournament({ id: TOURNAMENT_UUID })).toEqual({
       success: false,
       message:
-        "Impossible de supprimer ce tournoi : des inscriptions payées existent. Remboursez-les d'abord.",
+        'Impossible de supprimer ce tournoi : il contient des paiements encaissés. Remboursez-les ou archivez le tournoi.',
+    })
+    expect(mockRegistrationCount).toHaveBeenCalledWith({
+      where: {
+        tournamentId: TOURNAMENT_UUID,
+        paymentStatus: { in: [PaymentStatus.PAID, PaymentStatus.FORFEITED] },
+      },
     })
   })
 
@@ -680,7 +688,7 @@ describe('tournament admin actions', () => {
     ).toEqual({
       success: false,
       message:
-        "Impossible de repasser en brouillon : des inscriptions payées existent. Remboursez-les d'abord.",
+        "Impossible de repasser en brouillon : des joueurs ont payé leur inscription. Remboursez-les d'abord.",
     })
   })
 
@@ -694,7 +702,7 @@ describe('tournament admin actions', () => {
       }),
     ).toEqual({
       success: true,
-      message: 'Le statut du tournoi a été mis à jour.',
+      message: 'Tournoi remis en brouillon.',
     })
   })
 })

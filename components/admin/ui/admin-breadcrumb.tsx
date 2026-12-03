@@ -7,6 +7,7 @@
  */
 
 import { Fragment } from 'react'
+import { AdminLink as Link } from '@/components/admin/ui/admin-link'
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -15,7 +16,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb'
-import { PendingLink as Link } from '@/components/ui/pending-link'
+import { ADMIN_ROOT_SEGMENT } from '@/lib/config/admin-nav'
 
 interface BreadcrumbSegment {
   label: string
@@ -23,10 +24,15 @@ interface BreadcrumbSegment {
 }
 
 interface AdminBreadcrumbProps {
+  /** Trail below the dashboard; the "Tableau de bord" root is always added first. */
   segments: BreadcrumbSegment[]
 }
 
-export const AdminBreadcrumb = ({ segments }: AdminBreadcrumbProps) => {
+export const AdminBreadcrumb = ({
+  segments: pageSegments,
+}: AdminBreadcrumbProps) => {
+  const segments: BreadcrumbSegment[] = [ADMIN_ROOT_SEGMENT, ...pageSegments]
+
   return (
     <Breadcrumb>
       <BreadcrumbList>
@@ -34,7 +40,7 @@ export const AdminBreadcrumb = ({ segments }: AdminBreadcrumbProps) => {
           const isLast = index === segments.length - 1
 
           return (
-            <Fragment key={segment.label}>
+            <Fragment key={segment.href ?? segment.label}>
               {index > 0 && <BreadcrumbSeparator className="text-zinc-600" />}
               <BreadcrumbItem>
                 {isLast || !segment.href ? (

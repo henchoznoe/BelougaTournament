@@ -11,8 +11,8 @@
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
+import { AdminLink as Link } from '@/components/admin/ui/admin-link'
 import { Button } from '@/components/ui/button'
-import { PendingLink as Link } from '@/components/ui/pending-link'
 import {
   Tooltip,
   TooltipContent,
@@ -83,59 +83,86 @@ export const AdminSidebar = ({
       {/* Navigation */}
       <nav
         aria-label="Navigation admin"
-        className="min-h-0 flex-1 space-y-1 overflow-y-auto px-2 py-4"
+        className="min-h-0 flex-1 overflow-y-auto px-2 py-4"
       >
-        {ADMIN_NAV.map(menu => {
-          const isActive = isLinkActive(menu.href)
-          const linkContent = (
-            <Link
-              href={menu.href}
-              onClick={onNavigate}
-              aria-current={isActive ? 'page' : undefined}
-              className={cn(
-                'group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200',
-                isActive
-                  ? 'border border-blue-500/20 bg-blue-500/10 text-white shadow-[0_0_20px_rgba(59,130,246,0.1)]'
-                  : 'border border-transparent text-zinc-400 hover:bg-white/5 hover:text-white',
-                !isMobile &&
-                  (collapsed
-                    ? 'justify-center px-0'
-                    : 'justify-center px-0 lg:justify-start lg:px-3'),
-              )}
-            >
-              <menu.icon
+        {ADMIN_NAV.map((group, groupIndex) => (
+          <div
+            key={group.label ?? 'home'}
+            className={cn('space-y-1', groupIndex > 0 && 'pt-4')}
+          >
+            {group.label &&
+              (isMobile || !collapsed ? (
+                <p
+                  className={cn(
+                    'px-3 pb-1 text-xs font-medium text-zinc-500',
+                    !isMobile && 'hidden lg:block',
+                  )}
+                >
+                  {group.label}
+                </p>
+              ) : null)}
+            {group.label && !isMobile && (
+              <div
+                aria-hidden="true"
                 className={cn(
-                  'size-5 shrink-0 transition-colors duration-200',
-                  isActive
-                    ? 'text-blue-400'
-                    : 'text-zinc-500 group-hover:text-blue-300',
+                  'mx-3 mb-2 border-t border-white/5',
+                  !collapsed && 'lg:hidden',
                 )}
               />
-              <span
-                className={cn(
-                  !isMobile &&
-                    (collapsed ? 'sr-only' : 'sr-only lg:not-sr-only'),
-                )}
-              >
-                {menu.label}
-              </span>
-            </Link>
-          )
+            )}
+            {group.items.map(menu => {
+              const isActive = isLinkActive(menu.href)
+              const linkContent = (
+                <Link
+                  href={menu.href}
+                  onClick={onNavigate}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={cn(
+                    'group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60',
+                    isActive
+                      ? 'border border-brand/25 bg-brand/10 text-white'
+                      : 'border border-transparent text-zinc-400 hover:bg-white/5 hover:text-white',
+                    !isMobile &&
+                      (collapsed
+                        ? 'justify-center px-0'
+                        : 'justify-center px-0 lg:justify-start lg:px-3'),
+                  )}
+                >
+                  <menu.icon
+                    className={cn(
+                      'size-5 shrink-0 transition-colors duration-200',
+                      isActive
+                        ? 'text-blue-400'
+                        : 'text-zinc-500 group-hover:text-blue-300',
+                    )}
+                  />
+                  <span
+                    className={cn(
+                      !isMobile &&
+                        (collapsed ? 'sr-only' : 'sr-only lg:not-sr-only'),
+                    )}
+                  >
+                    {menu.label}
+                  </span>
+                </Link>
+              )
 
-          // Wrap with tooltip on desktop
-          if (!isMobile) {
-            return (
-              <Tooltip key={menu.href}>
-                <TooltipTrigger asChild>{linkContent}</TooltipTrigger>
-                <TooltipContent side="right" sideOffset={8}>
-                  {menu.label}
-                </TooltipContent>
-              </Tooltip>
-            )
-          }
+              // Wrap with tooltip on desktop
+              if (!isMobile) {
+                return (
+                  <Tooltip key={menu.href}>
+                    <TooltipTrigger asChild>{linkContent}</TooltipTrigger>
+                    <TooltipContent side="right" sideOffset={8}>
+                      {menu.label}
+                    </TooltipContent>
+                  </Tooltip>
+                )
+              }
 
-          return <div key={menu.href}>{linkContent}</div>
-        })}
+              return <div key={menu.href}>{linkContent}</div>
+            })}
+          </div>
+        ))}
       </nav>
       {!isMobile && (
         <div className="hidden shrink-0 border-t border-white/5 p-2 lg:block">

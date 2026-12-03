@@ -29,7 +29,7 @@ const AdminUsersPage = async () => {
       segments={[{ label: 'Utilisateurs' }]}
       icon={Users}
       title="Utilisateurs"
-      subtitle="Gérez tous les utilisateurs de la plateforme."
+      subtitle="Tous les comptes connectés via Discord. Ouvrez un utilisateur pour voir ses inscriptions, gérer son rôle ou le bannir."
     >
       <UsersList
         users={users}

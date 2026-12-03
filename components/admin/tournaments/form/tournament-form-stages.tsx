@@ -48,7 +48,7 @@ export const TournamentFormStages = ({
 
   return (
     <div className={SECTION_CLASSES}>
-      <SectionHeader icon={Layers} title="Intégration Toornament" />
+      <SectionHeader icon={Layers} section="stages" />
       <div className="space-y-4">
         <div className="space-y-1.5">
           <Label htmlFor="tournament-toornamentId" className={LABEL_CLASSES}>
@@ -84,7 +84,7 @@ export const TournamentFormStages = ({
 
         {/* Stages */}
         <div className="space-y-2">
-          <Label className={LABEL_CLASSES}>Stages</Label>
+          <Label className={LABEL_CLASSES}>Phases</Label>
           {stageArrayFields.map((stage, index) => (
             <OrderableItem
               key={stage.id}
@@ -97,13 +97,13 @@ export const TournamentFormStages = ({
             >
               <div className="grid items-center gap-3 sm:grid-cols-2">
                 <Input
-                  placeholder="Nom du stage"
+                  placeholder="Nom de la phase (ex. Poules)"
                   aria-label={`Nom du stage ${index + 1}`}
                   className={cn(INPUT_CLASSES, 'h-9 text-xs')}
                   {...register(`toornamentStages.${index}.name`)}
                 />
                 <Input
-                  placeholder="ID du stage (depuis Toornament)"
+                  placeholder="ID de la phase sur Toornament"
                   aria-label={`ID du stage ${index + 1}`}
                   className={cn(INPUT_CLASSES, 'h-9 font-mono text-xs')}
                   {...register(`toornamentStages.${index}.stageId`)}
@@ -135,7 +135,7 @@ export const TournamentFormStages = ({
             className="mt-1 gap-2 border-white/10 bg-white/5 text-zinc-300 hover:bg-white/10 hover:text-white"
           >
             <Plus className="size-3.5" />
-            Ajouter un stage
+            Ajouter une phase
           </Button>
         </div>
       </div>

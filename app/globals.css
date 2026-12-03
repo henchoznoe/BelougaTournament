@@ -238,8 +238,9 @@
   .section-anchor {
     scroll-margin-top: var(--section-offset);
   }
+  /* Leaves room for the sticky form table of contents. */
   #admin-main .section-anchor {
-    scroll-margin-top: 1.5rem;
+    scroll-margin-top: 7rem;
   }
   .surface-card {
     min-width: 0;

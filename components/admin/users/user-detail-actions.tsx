@@ -8,21 +8,20 @@
 
 'use client'
 
-import { Ban, Loader2, Pencil, ShieldCheck, Trash2, Unlock } from 'lucide-react'
+import {
+  Ban,
+  Loader2,
+  Pencil,
+  ShieldCheck,
+  ShieldOff,
+  Trash2,
+  Unlock,
+} from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog'
+import { ConfirmDialog } from '@/components/admin/ui/confirm-dialog'
+import { getUserActionCopy } from '@/components/admin/users/user-action-copy'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -35,6 +34,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { RoleBadge } from '@/components/ui/role-badge'
 import {
   deleteUser,
   demoteAdmin,
@@ -54,93 +54,59 @@ export const isUserBanned = (
   user: Pick<UserDetail, 'bannedAt' | 'bannedUntil'>,
 ): boolean => isActiveBan(user)
 
-// ─── Role Badge (clickable toggle) ──────────────────────────────────────────
+// ─── Role (badge + explicit change button) ───────────────────────────────────
 
 interface UserRoleBadgeProps {
   user: UserDetail
   isSuperAdmin: boolean
 }
 
+/** Shows the role; super admins also get a button that names the change. */
 export const UserRoleBadge = ({ user, isSuperAdmin }: UserRoleBadgeProps) => {
   const [isPending, startTransition] = useTransition()
   const [confirmOpen, setConfirmOpen] = useState(false)
 
   const isAdmin = user.role === Role.ADMIN
-  const isUserSuperAdmin = user.role === Role.SUPER_ADMIN
-  const canToggle = isSuperAdmin && !isUserSuperAdmin
+  const canToggle = isSuperAdmin && user.role !== Role.SUPER_ADMIN
+  const name = user.displayName || user.name
+  const actionLabel = isAdmin ? 'Retirer le rôle admin' : 'Promouvoir admin'
 
   const handleToggle = () => {
     startTransition(async () => {
       const result = isAdmin
         ? await demoteAdmin({ userId: user.id })
         : await promoteToAdmin({ userId: user.id })
+      setConfirmOpen(false)
       if (result.success) {
         toast.success(result.message)
       } else {
         toast.error(result.message ?? 'Une erreur est survenue.')
       }
-      setConfirmOpen(false)
     })
   }
 
-  const badge = (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors',
-        canToggle && 'cursor-pointer',
-        canToggle &&
-          !isPending &&
-          (isAdmin ? 'hover:bg-blue-500/20' : 'hover:bg-zinc-500/20'),
-        isPending && 'opacity-60',
-        isUserSuperAdmin
-          ? 'bg-amber-500/10 text-amber-400'
-          : isAdmin
-            ? 'bg-blue-500/10 text-blue-400'
-            : 'bg-zinc-500/10 text-zinc-400',
-      )}
-    >
-      {isPending ? (
-        <Loader2 className="size-3 animate-spin" />
-      ) : isAdmin || isUserSuperAdmin ? (
-        <ShieldCheck className="size-3" />
-      ) : null}
-      {isUserSuperAdmin ? 'Super Admin' : isAdmin ? 'Admin' : 'Joueur'}
-    </span>
-  )
-
-  if (!canToggle) return badge
-
   return (
-    <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-      <AlertDialogTrigger asChild>
-        <button
-          type="button"
-          disabled={isPending}
-          aria-label={`Changer le rôle de ${user.name}`}
+    <>
+      <RoleBadge role={user.role} size="md" />
+      {canToggle && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-7 px-2 text-xs text-zinc-400 hover:text-white"
+          onClick={() => setConfirmOpen(true)}
         >
-          {badge}
-        </button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            {isAdmin ? 'Rétrograder à joueur' : 'Promouvoir admin'}
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            {isAdmin
-              ? `${user.name} sera rétrogradé au rôle de joueur. Ses sessions seront invalidées.`
-              : `${user.name} sera promu au rôle d'admin. Ses sessions seront invalidées.`}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={isPending}>Annuler</AlertDialogCancel>
-          <AlertDialogAction onClick={handleToggle} disabled={isPending}>
-            {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
-            Confirmer
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+          {isAdmin ? <ShieldOff /> : <ShieldCheck />}
+          {actionLabel}
+        </Button>
+      )}
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        {...getUserActionCopy(isAdmin ? 'demote' : 'promote', name)}
+        onConfirm={handleToggle}
+        isPending={isPending}
+      />
+    </>
   )
 }
 
@@ -159,6 +125,7 @@ export const UserDetailActions = ({
   const [isPending, startTransition] = useTransition()
   const [editOpen, setEditOpen] = useState(false)
   const [banOpen, setBanOpen] = useState(false)
+  const [deleteOpen, setDeleteOpen] = useState(false)
   const [displayName, setDisplayName] = useState(user.displayName || '')
 
   const canDelete = isSuperAdmin && user.role === Role.USER
@@ -180,6 +147,8 @@ export const UserDetailActions = ({
     })
   }
 
+  const deleteCopy = getUserActionCopy('delete', user.displayName || user.name)
+
   const handleDelete = () => {
     startTransition(async () => {
       const result = await deleteUser({ userId: user.id })
@@ -188,6 +157,7 @@ export const UserDetailActions = ({
         router.push(ROUTES.ADMIN_USERS)
       } else {
         toast.error(result.message ?? 'Une erreur est survenue.')
+        setDeleteOpen(false)
       }
     })
   }
@@ -245,14 +215,14 @@ export const UserDetailActions = ({
             onClick={() => setBanOpen(true)}
             className={cn(
               isBanned
-                ? 'border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10'
+                ? 'text-zinc-200'
                 : 'border-red-500/30 text-red-400 hover:bg-red-500/10',
             )}
           >
             {isBanned ? (
               <>
                 <Unlock className="size-4" />
-                Banni
+                Gérer le bannissement
               </>
             ) : (
               <>
@@ -267,31 +237,23 @@ export const UserDetailActions = ({
 
       {/* Delete button */}
       {canDelete && (
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button variant="destructive" size="sm">
-              <Trash2 className="size-4" />
-              Supprimer
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Supprimer {user.name} ?</AlertDialogTitle>
-              <AlertDialogDescription>
-                Cette action est irréversible. L&apos;utilisateur et toutes ses
-                données associées (inscriptions, équipes, etc.) seront
-                définitivement supprimés.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Annuler</AlertDialogCancel>
-              <AlertDialogAction onClick={handleDelete} disabled={isPending}>
-                {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
-                Supprimer
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <>
+          <Button
+            variant="destructive"
+            size="sm"
+            onClick={() => setDeleteOpen(true)}
+          >
+            <Trash2 className="size-4" />
+            Supprimer
+          </Button>
+          <ConfirmDialog
+            open={deleteOpen}
+            onOpenChange={setDeleteOpen}
+            {...deleteCopy}
+            onConfirm={handleDelete}
+            isPending={isPending}
+          />
+        </>
       )}
     </div>
   )

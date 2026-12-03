@@ -159,7 +159,7 @@ export const ProfileRegistrations = ({
                           ? 'Paiement remboursé'
                           : registration.paymentStatus ===
                               PaymentStatus.FORFEITED
-                            ? 'Frais offerts'
+                            ? 'Non remboursé'
                             : registration.paymentStatus ===
                                 PaymentStatus.PENDING
                               ? 'Paiement en attente'
@@ -221,9 +221,9 @@ export const ProfileRegistrations = ({
                 </p>
               )}
               {registration.paymentStatus === PaymentStatus.FORFEITED && (
-                <p className="px-1 text-xs text-orange-300">
-                  Vous avez offert vos frais d&apos;inscription au Belouga
-                  Tournament. Merci pour votre soutien&nbsp;!
+                <p className="px-1 text-xs text-zinc-400">
+                  Cette inscription a été annulée sans remboursement des frais
+                  d&apos;inscription.
                 </p>
               )}
             </div>

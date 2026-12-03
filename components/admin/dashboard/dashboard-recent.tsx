@@ -8,7 +8,7 @@
 
 import { Clock, Trophy } from 'lucide-react'
 import Image from 'next/image'
-import { PendingLink as Link } from '@/components/ui/pending-link'
+import { AdminLink as Link } from '@/components/admin/ui/admin-link'
 import { RoleBadge } from '@/components/ui/role-badge'
 import { ROUTES } from '@/lib/config/routes'
 import type { RecentRegistration, RecentVisit } from '@/lib/types/dashboard'
@@ -24,15 +24,17 @@ interface RecentRegistrationsProps {
 
 export const DashboardRecentVisits = ({ visits }: RecentVisitsProps) => {
   return (
-    <div className="flex flex-col rounded-2xl border border-white/5 bg-white/2 p-6 backdrop-blur-sm">
+    <div className="glass flex flex-col rounded-2xl p-6">
       <div className="mb-4 flex items-center gap-2">
-        <Clock className="size-4 text-emerald-400" />
-        <h2 className="text-sm font-semibold text-white">Accès récents</h2>
+        <Clock className="size-4 text-blue-400" aria-hidden="true" />
+        <h2 className="text-[15px] font-semibold text-white">
+          Activité récente
+        </h2>
       </div>
 
       {visits.length === 0 ? (
         <p className="py-4 text-center text-sm text-zinc-400">
-          Aucun accès récent.
+          Aucune activité récente.
         </p>
       ) : (
         <div className="max-h-105 space-y-2 overflow-y-auto pr-1">
@@ -86,10 +88,10 @@ export const DashboardRecentRegistrations = ({
   registrations,
 }: RecentRegistrationsProps) => {
   return (
-    <div className="flex flex-col rounded-2xl border border-white/5 bg-white/2 p-6 backdrop-blur-sm">
+    <div className="glass flex flex-col rounded-2xl p-6">
       <div className="mb-4 flex items-center gap-2">
-        <Trophy className="size-4 text-sky-400" />
-        <h2 className="text-sm font-semibold text-white">
+        <Trophy className="size-4 text-blue-400" aria-hidden="true" />
+        <h2 className="text-[15px] font-semibold text-white">
           Inscriptions récentes
         </h2>
       </div>
@@ -101,23 +103,31 @@ export const DashboardRecentRegistrations = ({
       ) : (
         <div className="max-h-105 space-y-2 overflow-y-auto pr-1">
           {registrations.map(reg => (
-            <Link
+            <div
               key={reg.id}
-              href={ROUTES.ADMIN_TOURNAMENT_DETAIL(reg.tournament.slug)}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/5 bg-white/2 px-4 py-3 transition-colors hover:border-white/10 hover:bg-white/5"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/5 bg-white/2 px-4 py-3"
             >
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-white">
-                  {reg.user.name}
-                </p>
-                <p className="mt-0.5 truncate text-xs text-zinc-400">
+                <Link
+                  href={ROUTES.ADMIN_USER_DETAIL(reg.user.id)}
+                  className="block truncate text-sm font-medium text-white hover:text-blue-300"
+                >
+                  {reg.user.displayName || reg.user.name}
+                </Link>
+                <Link
+                  href={ROUTES.ADMIN_TOURNAMENT_TAB(
+                    reg.tournament.slug,
+                    'registrations',
+                  )}
+                  className="mt-0.5 block truncate text-xs text-zinc-400 hover:text-blue-300"
+                >
                   {reg.tournament.title}
-                </p>
+                </Link>
               </div>
-              <span className="ml-4 shrink-0 text-xs text-zinc-400">
+              <span className="shrink-0 text-xs tabular-nums text-zinc-400">
                 {formatDateTime(reg.createdAt)}
               </span>
-            </Link>
+            </div>
           ))}
         </div>
       )}

@@ -42,6 +42,34 @@ describe('proxy — admin route guard', () => {
     process.env.NEXT_PUBLIC_APP_URL = BASE_URL
   })
 
+  it('forwards the visitor IP to the session endpoint with a valid signature', async () => {
+    process.env.BETTER_AUTH_SECRET = 'proxy-test-secret-with-32-characters!'
+    mockSession(null)
+    const { proxy } = await loadProxyModule()
+    const { verifyClientIp } = await import('@/lib/utils/forwarded-client-ip')
+
+    await proxy(
+      new NextRequest(new URL('/admin', BASE_URL), {
+        headers: { 'x-forwarded-for': '203.0.113.7', cookie: 'a=b' },
+      }),
+    )
+
+    const [, init] = vi.mocked(fetch).mock.calls[0] as [
+      URL,
+      { headers: Record<string, string> },
+    ]
+    expect(init.headers.cookie).toBe('a=b')
+    expect(init.headers['x-belouga-client-ip']).toBe('203.0.113.7')
+    expect(
+      await verifyClientIp(
+        '203.0.113.7',
+        init.headers['x-belouga-client-ip-signature'],
+        'proxy-test-secret-with-32-characters!',
+      ),
+    ).toBe(true)
+    delete process.env.BETTER_AUTH_SECRET
+  })
+
   it('redirects to /login when no session exists', async () => {
     mockSession(null)
     const { proxy } = await loadProxyModule()

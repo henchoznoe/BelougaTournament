@@ -93,7 +93,10 @@ export function authenticatedAction<T extends z.ZodType, TOutput = unknown>({
       })
 
       if (!session?.user) {
-        return { success: false, message: 'Unauthorized' }
+        return {
+          success: false,
+          message: "Vous n'avez pas les droits pour cette action.",
+        }
       }
 
       distinctId = session.user.id
@@ -109,7 +112,10 @@ export function authenticatedAction<T extends z.ZodType, TOutput = unknown>({
           !isRoleValue(userRole) ||
           !allowedRoles.some(r => satisfiesRole(userRole, r))
         ) {
-          return { success: false, message: 'Unauthorized' }
+          return {
+            success: false,
+            message: "Vous n'avez pas les droits pour cette action.",
+          }
         }
       }
 
@@ -125,7 +131,7 @@ export function authenticatedAction<T extends z.ZodType, TOutput = unknown>({
             string,
             string[]
           >,
-          message: 'Validation error',
+          message: 'Certaines données sont invalides. Vérifiez le formulaire.',
         }
       }
 
@@ -148,7 +154,10 @@ export function authenticatedAction<T extends z.ZodType, TOutput = unknown>({
       logger.error({ error }, 'Unexpected error in server action')
       await reportException(error, distinctId, 'authenticatedAction')
 
-      return { success: false, message: 'Internal server error' }
+      return {
+        success: false,
+        message: 'Une erreur interne est survenue. Réessayez.',
+      }
     }
   }
 }
@@ -173,7 +182,7 @@ export function publicAction<T extends z.ZodType, TOutput = unknown>({
             string,
             string[]
           >,
-          message: 'Validation error',
+          message: 'Certaines données sont invalides. Vérifiez le formulaire.',
         }
       }
 
@@ -194,7 +203,10 @@ export function publicAction<T extends z.ZodType, TOutput = unknown>({
         'publicAction',
       )
 
-      return { success: false, message: 'Internal server error' }
+      return {
+        success: false,
+        message: 'Une erreur interne est survenue. Réessayez.',
+      }
     }
   }
 }

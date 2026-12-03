@@ -13,25 +13,25 @@ import {
   ChevronDown,
   ChevronUp,
   HandHeart,
-  ImageOff,
-  Loader2,
   MoreHorizontal,
   Pencil,
+  ReceiptText,
   RefreshCw,
+  Shield,
   Trash2,
-  Type,
   UserRound,
 } from 'lucide-react'
 import Image from 'next/image'
-import { useState, useTransition } from 'react'
-import { toast } from 'sonner'
+import { useState } from 'react'
 import {
   ChangeTeamDialog,
   DeleteRegistrationDialog,
   EditFieldsDialog,
   RefundRegistrationDialog,
-  RenameTeamDialog,
 } from '@/components/admin/tournaments/tournament-registration-dialogs'
+import { AdminLink as Link } from '@/components/admin/ui/admin-link'
+import { RegistrationDetailSheet } from '@/components/admin/ui/registration-detail-sheet'
+import { StatusBadge } from '@/components/admin/ui/status-badge'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -40,9 +40,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { PendingLink as Link } from '@/components/ui/pending-link'
 import { TableCell, TableRow } from '@/components/ui/table'
-import { adminDeleteTeamLogo } from '@/lib/actions/registrations-team'
+import {
+  PAYMENT_STATUS_META,
+  REGISTRATION_STATUS_META,
+} from '@/lib/config/constants/admin-labels'
 import { ROUTES } from '@/lib/config/routes'
 import type {
   TeamItem,
@@ -51,51 +53,13 @@ import type {
   TournamentRegistrationItem,
 } from '@/lib/types/tournament'
 import { cn } from '@/lib/utils/cn'
-import { formatCentimes, formatDate } from '@/lib/utils/formatting'
+import { formatCentimes, formatShortDate } from '@/lib/utils/formatting'
+import { isActiveRegistration } from '@/lib/utils/registration-status'
 import { parseFieldValues } from '@/lib/utils/tournament-helpers'
 import {
   PaymentStatus,
-  RegistrationStatus,
   TournamentFormat,
 } from '@/prisma/generated/prisma/enums'
-
-// ─── Constants ───────────────────────────────────────────────────────────────
-
-const REGISTRATION_STATUS_LABELS: Record<RegistrationStatus, string> = {
-  [RegistrationStatus.PENDING]: 'En attente',
-  [RegistrationStatus.CONFIRMED]: 'Confirmée',
-  [RegistrationStatus.CANCELLED]: 'Annulée',
-  [RegistrationStatus.EXPIRED]: 'Expirée',
-} as const
-
-const REGISTRATION_STATUS_STYLES: Record<RegistrationStatus, string> = {
-  [RegistrationStatus.PENDING]: 'bg-amber-500/10 text-amber-400',
-  [RegistrationStatus.CONFIRMED]: 'bg-emerald-500/10 text-emerald-400',
-  [RegistrationStatus.CANCELLED]: 'bg-red-500/10 text-red-400',
-  [RegistrationStatus.EXPIRED]: 'bg-zinc-500/10 text-zinc-400',
-} as const
-
-const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
-  [PaymentStatus.NOT_REQUIRED]: 'Non requis',
-  [PaymentStatus.UNPAID]: 'Non payé',
-  [PaymentStatus.PENDING]: 'En attente',
-  [PaymentStatus.PAID]: 'Payé',
-  [PaymentStatus.FAILED]: 'Échoué',
-  [PaymentStatus.REFUNDED]: 'Remboursé',
-  [PaymentStatus.CANCELLED]: 'Annulé',
-  [PaymentStatus.FORFEITED]: 'Donné',
-} as const
-
-const PAYMENT_STATUS_STYLES: Record<PaymentStatus, string> = {
-  [PaymentStatus.NOT_REQUIRED]: 'bg-zinc-500/10 text-zinc-400',
-  [PaymentStatus.UNPAID]: 'bg-amber-500/10 text-amber-400',
-  [PaymentStatus.PENDING]: 'bg-amber-500/10 text-amber-400',
-  [PaymentStatus.PAID]: 'bg-emerald-500/10 text-emerald-400',
-  [PaymentStatus.FAILED]: 'bg-red-500/10 text-red-400',
-  [PaymentStatus.REFUNDED]: 'bg-blue-500/10 text-blue-400',
-  [PaymentStatus.CANCELLED]: 'bg-zinc-500/10 text-zinc-400',
-  [PaymentStatus.FORFEITED]: 'bg-orange-500/10 text-orange-400',
-} as const
 
 // ─── Registration Row Actions ────────────────────────────────────────────────
 
@@ -112,28 +76,19 @@ const RowActions = ({
   teams,
   fields,
 }: RowActionsProps) => {
-  const [isPending, startTransition] = useTransition()
+  const [detailOpen, setDetailOpen] = useState(false)
   const [editFieldsOpen, setEditFieldsOpen] = useState(false)
   const [changeTeamOpen, setChangeTeamOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [refundOpen, setRefundOpen] = useState(false)
-  const [renameTeamOpen, setRenameTeamOpen] = useState(false)
 
   const isTeam = tournament.format === TournamentFormat.TEAM
-  const canRefund = registration.paymentStatus === PaymentStatus.PAID
-
-  const handleDeleteLogo = () => {
-    const teamId = registration.team?.id
-    if (!teamId) return
-    startTransition(async () => {
-      const result = await adminDeleteTeamLogo({ teamId })
-      if (result.success) {
-        toast.success(result.message)
-      } else {
-        toast.error(result.message ?? 'Une erreur est survenue.')
-      }
-    })
-  }
+  const isActive = isActiveRegistration(registration.status)
+  const canRefund =
+    registration.paymentStatus === PaymentStatus.PAID ||
+    registration.paymentStatus === PaymentStatus.FORFEITED
+  const displayName = registration.user.displayName || registration.user.name
+  const fieldValues = parseFieldValues(registration.fieldValues)
 
   return (
     <>
@@ -141,81 +96,105 @@ const RowActions = ({
         <DropdownMenuTrigger asChild>
           <Button
             variant="ghost"
-            size="sm"
-            className="size-8 p-0"
-            aria-label="Actions"
+            size="icon-sm"
+            className="text-zinc-400 hover:text-zinc-200"
+            aria-label={`Actions pour ${displayName}`}
           >
-            <MoreHorizontal className="size-4" />
+            <MoreHorizontal />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+        <DropdownMenuContent
+          align="end"
+          className="border-white/10 bg-zinc-950"
+        >
+          <DropdownMenuItem onSelect={() => setDetailOpen(true)}>
+            <ReceiptText />
+            Voir le détail et les paiements
+          </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Link href={ROUTES.ADMIN_USER_DETAIL(registration.user.id)}>
-              <UserRound className="mr-2 size-4" />
-              Voir le joueur
+              <UserRound />
+              Voir l'utilisateur
             </Link>
           </DropdownMenuItem>
-          {fields.length > 0 && (
+          {registration.team && (
+            <DropdownMenuItem asChild>
+              <Link
+                href={ROUTES.ADMIN_TEAM_DETAIL(
+                  tournament.slug,
+                  registration.team.id,
+                )}
+              >
+                <Shield />
+                Voir l'équipe
+              </Link>
+            </DropdownMenuItem>
+          )}
+          {isActive && (fields.length > 0 || isTeam) && (
+            <DropdownMenuSeparator className="bg-white/5" />
+          )}
+          {isActive && fields.length > 0 && (
             <DropdownMenuItem onSelect={() => setEditFieldsOpen(true)}>
-              <Pencil className="mr-2 size-4" />
+              <Pencil />
               Modifier les champs
             </DropdownMenuItem>
           )}
-          {isTeam && (
+          {isActive && isTeam && (
             <DropdownMenuItem onSelect={() => setChangeTeamOpen(true)}>
-              <ArrowRightLeft className="mr-2 size-4" />
+              <ArrowRightLeft />
               Changer d'équipe
             </DropdownMenuItem>
           )}
-          {isTeam && registration.team && (
-            <DropdownMenuItem onSelect={() => setRenameTeamOpen(true)}>
-              <Type className="mr-2 size-4" />
-              Renommer l'équipe
-            </DropdownMenuItem>
-          )}
-          {isTeam && registration.team?.logoUrl && (
-            <DropdownMenuItem
-              onSelect={handleDeleteLogo}
-              className="text-amber-400 focus:text-amber-300"
-              disabled={isPending}
-            >
-              {isPending ? (
-                <Loader2 className="mr-2 size-4 animate-spin" />
-              ) : (
-                <ImageOff className="mr-2 size-4" />
-              )}
-              Supprimer le logo
-            </DropdownMenuItem>
+          {(canRefund || isActive) && (
+            <DropdownMenuSeparator className="bg-white/5" />
           )}
           {canRefund && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onSelect={() => setRefundOpen(true)}
-                className="text-blue-400 focus:text-blue-300"
-              >
-                <RefreshCw className="mr-2 size-4" />
-                Rembourser
-              </DropdownMenuItem>
-            </>
+            <DropdownMenuItem onSelect={() => setRefundOpen(true)}>
+              <RefreshCw />
+              Rembourser
+            </DropdownMenuItem>
           )}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            onSelect={() => setDeleteOpen(true)}
-            className="text-red-400 focus:text-red-300"
-          >
-            <Trash2 className="mr-2 size-4" />
-            Supprimer
-          </DropdownMenuItem>
+          {isActive && (
+            <DropdownMenuItem
+              variant="destructive"
+              onSelect={() => setDeleteOpen(true)}
+            >
+              <Trash2 />
+              Annuler l'inscription
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <EditFieldsDialog
-        open={editFieldsOpen}
-        onOpenChange={setEditFieldsOpen}
-        registration={registration}
-        fields={fields}
+      <RegistrationDetailSheet
+        open={detailOpen}
+        onOpenChange={setDetailOpen}
+        title={displayName}
+        description={
+          registration.team
+            ? `Inscription à ${tournament.title}, équipe ${registration.team.name}.`
+            : `Inscription à ${tournament.title}.`
+        }
+        status={registration.status}
+        paymentStatus={registration.paymentStatus}
+        createdAt={registration.createdAt}
+        fields={fields.map(field => ({
+          label: field.label,
+          value:
+            fieldValues[field.label] === undefined
+              ? ''
+              : String(fieldValues[field.label]),
+        }))}
+        payments={registration.payments}
       />
+      {fields.length > 0 && (
+        <EditFieldsDialog
+          open={editFieldsOpen}
+          onOpenChange={setEditFieldsOpen}
+          registration={registration}
+          fields={fields}
+        />
+      )}
       {isTeam && (
         <ChangeTeamDialog
           open={changeTeamOpen}
@@ -234,13 +213,6 @@ const RowActions = ({
         onOpenChange={setRefundOpen}
         registration={registration}
       />
-      {isTeam && registration.team && (
-        <RenameTeamDialog
-          open={renameTeamOpen}
-          onOpenChange={setRenameTeamOpen}
-          registration={registration}
-        />
-      )}
     </>
   )
 }
@@ -275,8 +247,15 @@ export const RegistrationRow = ({
 
   return (
     <>
-      <TableRow className="border-white/5">
-        <TableCell className="w-8">
+      <TableRow
+        className={cn(
+          'border-white/5',
+          // Cancelled and expired rows stay readable but step back; the menu keeps full contrast.
+          !isActiveRegistration(registration.status) &&
+            '[&>td:not(:last-child)]:opacity-60',
+        )}
+      >
+        <TableCell className="hidden w-8 sm:table-cell">
           {hasFieldValues && (
             <button
               type="button"
@@ -314,6 +293,21 @@ export const RegistrationRow = ({
             )}
             <span className="font-medium text-zinc-200">{displayName}</span>
           </Link>
+          {/* Columns hidden on small screens are summarised under the name. */}
+          {(isPaid || registration.team) && (
+            <div className="mt-1 flex flex-wrap items-center gap-1.5 sm:hidden">
+              {isPaid && (
+                <StatusBadge
+                  meta={PAYMENT_STATUS_META[registration.paymentStatus]}
+                />
+              )}
+              {registration.team && (
+                <span className="text-xs text-zinc-400">
+                  {registration.team.name}
+                </span>
+              )}
+            </div>
+          )}
         </TableCell>
         {isTeam && (
           <TableCell className="hidden md:table-cell">
@@ -329,13 +323,17 @@ export const RegistrationRow = ({
                     />
                   </div>
                 )}
-                <span className="text-sm text-zinc-300">
+                <Link
+                  href={ROUTES.ADMIN_TEAM_DETAIL(
+                    tournament.slug,
+                    registration.team.id,
+                  )}
+                  className="text-sm text-zinc-300 transition-colors hover:text-blue-300"
+                >
                   {registration.team.name}
-                </span>
+                </Link>
                 {registration.team.captainId === registration.user.id && (
-                  <span className="rounded bg-blue-500/10 px-1.5 py-0.5 text-[9px] font-semibold text-blue-400">
-                    Cap.
-                  </span>
+                  <StatusBadge meta={{ label: 'Capitaine', tone: 'brand' }} />
                 )}
               </div>
             ) : (
@@ -344,38 +342,29 @@ export const RegistrationRow = ({
           </TableCell>
         )}
         <TableCell>
-          <span
-            className={cn(
-              'inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold',
-              REGISTRATION_STATUS_STYLES[registration.status],
-            )}
-          >
-            {REGISTRATION_STATUS_LABELS[registration.status]}
-          </span>
+          <StatusBadge meta={REGISTRATION_STATUS_META[registration.status]} />
         </TableCell>
         {isPaid && (
           <TableCell className="hidden sm:table-cell">
-            <div className="flex flex-col gap-1">
-              <span
-                className={cn(
-                  'inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold',
-                  PAYMENT_STATUS_STYLES[registration.paymentStatus],
-                )}
-              >
-                {PAYMENT_STATUS_LABELS[registration.paymentStatus]}
-              </span>
+            <div className="flex flex-col items-start gap-1">
+              <StatusBadge
+                meta={PAYMENT_STATUS_META[registration.paymentStatus]}
+              />
               {registration.donationAmountSnapshot != null &&
                 registration.donationAmountSnapshot > 0 && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-violet-500/10 px-2 py-0.5 text-[10px] font-semibold text-violet-400">
-                    <HandHeart className="size-2.5" />
-                    {formatCentimes(registration.donationAmountSnapshot)}
-                  </span>
+                  <StatusBadge
+                    meta={{
+                      label: `Don ${formatCentimes(registration.donationAmountSnapshot)}`,
+                      tone: 'donation',
+                    }}
+                    icon={<HandHeart aria-hidden="true" />}
+                  />
                 )}
             </div>
           </TableCell>
         )}
-        <TableCell className="hidden text-sm text-zinc-400 lg:table-cell">
-          {formatDate(registration.createdAt)}
+        <TableCell className="hidden whitespace-nowrap text-sm tabular-nums text-zinc-400 lg:table-cell">
+          {formatShortDate(registration.createdAt)}
         </TableCell>
         <TableCell className="w-10">
           <RowActions

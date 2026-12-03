@@ -24,6 +24,7 @@ import {
 } from '@/lib/validations/registrations'
 import {
   PaymentStatus,
+  RegistrationStatus,
   Role,
   TournamentFormat,
 } from '@/prisma/generated/prisma/enums'
@@ -32,6 +33,7 @@ import {
 type RegistrationWithDetails = {
   id: string
   userId: string
+  status: RegistrationStatus
   paymentRequiredSnapshot: boolean
   paymentStatus: PaymentStatus
   payments: {
@@ -70,11 +72,9 @@ export const adminDeleteRegistration = authenticatedAction({
     }
 
     const latestPayment = registration.payments[0] ?? null
-    // A force-delete never refunds. When the fee was actually paid, keep the money
-    // but record it as FORFEITED so the payment never lingers in a misleading PAID
-    // state on a CANCELLED registration. Otherwise leave the payment untouched.
-    const deleteResolution =
-      registration.paymentStatus === PaymentStatus.PAID ? 'forfeit' : 'cancel'
+    // A force-delete never refunds: a fee that was paid is kept and recorded as
+    // FORFEITED by `cancelOrDeleteRegistration`. The admin can still refund it later.
+    const deleteResolution = 'cancel'
 
     // 2. SOLO format — just delete the registration
     if (registration.tournament.format === TournamentFormat.SOLO) {
@@ -91,7 +91,7 @@ export const adminDeleteRegistration = authenticatedAction({
 
       return {
         success: true,
-        message: `L'inscription de ${registration.user.name} a été supprimée.`,
+        message: `L'inscription de ${registration.user.name} a été annulée.`,
       }
     }
 
@@ -126,7 +126,7 @@ export const adminDeleteRegistration = authenticatedAction({
 
       return {
         success: true,
-        message: `L'inscription de ${registration.user.name} a été supprimée.`,
+        message: `L'inscription de ${registration.user.name} a été annulée.`,
       }
     }
 
@@ -154,7 +154,7 @@ export const adminDeleteRegistration = authenticatedAction({
 
     return {
       success: true,
-      message: `L'inscription de ${registration.user.name} a été supprimée.`,
+      message: `L'inscription de ${registration.user.name} a été annulée.`,
     }
   },
 })
@@ -219,7 +219,10 @@ export const adminUpdateRegistrationFields = authenticatedAction({
   },
 })
 
-/** Refunds a paid registration manually and cancels the player's registration. */
+/**
+ * Refunds a paid registration. An active registration is cancelled at the same time;
+ * one that was already cancelled without refund (FORFEITED) is only marked refunded.
+ */
 export const adminRefundRegistration = authenticatedAction({
   schema: refundRegistrationSchema,
   role: Role.ADMIN,
@@ -240,10 +243,10 @@ export const adminRefundRegistration = authenticatedAction({
       return { success: false, message: 'Inscription introuvable.' }
     }
 
-    if (
-      !registration.paymentRequiredSnapshot ||
-      registration.paymentStatus !== PaymentStatus.PAID
-    ) {
+    const isRefundable =
+      registration.paymentStatus === PaymentStatus.PAID ||
+      registration.paymentStatus === PaymentStatus.FORFEITED
+    if (!registration.paymentRequiredSnapshot || !isRefundable) {
       return {
         success: false,
         message: 'Cette inscription ne peut pas être remboursée.',
@@ -286,6 +289,28 @@ export const adminRefundRegistration = authenticatedAction({
         message:
           "Le remboursement Stripe a échoué. L'inscription est conservée.",
       }
+    }
+
+    const successMessage = `L'inscription de ${registration.user.name} a été remboursée.`
+
+    // Already cancelled: keep the original cancellation date and team state.
+    if (registration.status === RegistrationStatus.CANCELLED) {
+      await prisma.$transaction([
+        prisma.tournamentRegistration.update({
+          where: { id: registration.id },
+          data: { paymentStatus: PaymentStatus.REFUNDED },
+        }),
+        prisma.payment.update({
+          where: { id: latestPayment.id },
+          data: {
+            status: PaymentStatus.REFUNDED,
+            refundAmount: refundResult.refundAmount,
+            refundedAt: new Date(),
+            stripeRefundId: refundResult.stripeRefundId,
+          },
+        }),
+      ])
+      return { success: true, message: successMessage }
     }
 
     if (registration.tournament.format === TournamentFormat.SOLO) {
@@ -360,9 +385,6 @@ export const adminRefundRegistration = authenticatedAction({
       }
     }
 
-    return {
-      success: true,
-      message: `L'inscription de ${registration.user.name} a été remboursée.`,
-    }
+    return { success: true, message: successMessage }
   },
 })

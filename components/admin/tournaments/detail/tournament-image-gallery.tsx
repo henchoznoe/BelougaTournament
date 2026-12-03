@@ -25,7 +25,7 @@ export const TournamentImageGallery = ({
 
   if (imageUrls.length === 0) {
     return (
-      <div className="flex h-48 items-center justify-center rounded-2xl border border-white/5 bg-white/2">
+      <div className="glass flex h-48 items-center justify-center rounded-2xl">
         <p className="text-sm text-zinc-500">Aucune image</p>
       </div>
     )

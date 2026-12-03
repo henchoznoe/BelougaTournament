@@ -508,7 +508,7 @@ describe('createTeamAndRegister', () => {
       }),
     ).resolves.toEqual({
       success: false,
-      message: 'Internal server error',
+      message: 'Une erreur interne est survenue. Réessayez.',
     })
   })
 })
@@ -820,7 +820,7 @@ describe('joinTeamAndRegister', () => {
       }),
     ).resolves.toEqual({
       success: false,
-      message: 'Internal server error',
+      message: 'Une erreur interne est survenue. Réessayez.',
     })
   })
 })

@@ -84,7 +84,7 @@ describe('cancelOrDeleteRegistration', () => {
     expect(tx.payment.update).not.toHaveBeenCalled()
   })
 
-  it('should cancel paid registrations and preserve the previous payment status by default', async () => {
+  it('should record a paid fee kept on cancellation as FORFEITED by default', async () => {
     const tx = createMockTransaction()
 
     await cancelOrDeleteRegistration({
@@ -99,13 +99,42 @@ describe('cancelOrDeleteRegistration', () => {
       where: { id: REGISTRATION_ID },
       data: {
         status: RegistrationStatus.CANCELLED,
-        paymentStatus: PaymentStatus.PAID,
+        paymentStatus: PaymentStatus.FORFEITED,
         cancelledAt: NOW,
         teamId: null,
       },
     })
-    expect(tx.payment.update).not.toHaveBeenCalled()
+    expect(tx.payment.update).toHaveBeenCalledWith({
+      where: { id: LATEST_PAYMENT.id },
+      data: { status: PaymentStatus.FORFEITED },
+    })
   })
+
+  it.each([PaymentStatus.PENDING, PaymentStatus.UNPAID, PaymentStatus.FAILED])(
+    'should keep the %s payment status when no money was taken',
+    async previousPaymentStatus => {
+      const tx = createMockTransaction()
+
+      await cancelOrDeleteRegistration({
+        tx: toTransaction(tx),
+        registrationId: REGISTRATION_ID,
+        paymentRequiredSnapshot: true,
+        previousPaymentStatus,
+        latestPayment: LATEST_PAYMENT,
+      })
+
+      expect(tx.tournamentRegistration.update).toHaveBeenCalledWith({
+        where: { id: REGISTRATION_ID },
+        data: {
+          status: RegistrationStatus.CANCELLED,
+          paymentStatus: previousPaymentStatus,
+          cancelledAt: NOW,
+          teamId: null,
+        },
+      })
+      expect(tx.payment.update).not.toHaveBeenCalled()
+    },
+  )
 
   it('should mark both registration and payment as refunded when resolution is refund', async () => {
     const tx = createMockTransaction()

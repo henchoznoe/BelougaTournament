@@ -45,7 +45,7 @@ const AdminEditSponsorPage = async ({ params }: AdminEditSponsorPageProps) => {
       ]}
       icon={Pencil}
       title={`Modifier ${sponsor.name}`}
-      subtitle="Modifiez les informations du sponsor."
+      subtitle="Les modifications sont visibles sur le site public dès l’enregistrement."
     >
       <SponsorForm sponsor={sponsor} />
     </AdminContentLayout>

@@ -49,8 +49,19 @@ const mockTxRegistrationDelete = vi.fn()
 const mockTxTeamDelete = vi.fn()
 const mockTxTeamUpdate = vi.fn()
 const mockTxTeamMemberCount = vi.fn()
+const mockTxPaymentUpdate = vi.fn()
+
+const PAID_PAYMENT = {
+  id: 'pay-1',
+  amount: 1000,
+  stripeFee: 50,
+  donationAmount: null,
+}
 
 const mockTx = {
+  payment: {
+    update: (...args: unknown[]) => mockTxPaymentUpdate(...args),
+  },
   teamMember: {
     deleteMany: (...args: unknown[]) => mockTxTeamMemberDeleteMany(...args),
     count: (...args: unknown[]) => mockTxTeamMemberCount(...args),
@@ -152,7 +163,7 @@ describe('tournament-team actions', () => {
         }),
       ).toEqual({
         success: false,
-        message: 'Unauthorized',
+        message: "Vous n'avez pas les droits pour cette action.",
       })
     })
 
@@ -223,7 +234,7 @@ describe('tournament-team actions', () => {
       expect(mockTxRegistrationDeleteMany).toHaveBeenCalledOnce()
     })
 
-    it('cancels (not deletes) registration when payment was required', async () => {
+    it('cancels the registration and keeps the paid fee as FORFEITED when kicking', async () => {
       mockGetSession.mockResolvedValue(ADMIN_SESSION)
       mockTeamFindUnique.mockResolvedValue({
         id: TEAM_UUID,
@@ -236,6 +247,7 @@ describe('tournament-team actions', () => {
         id: 'reg-1',
         paymentRequiredSnapshot: true,
         paymentStatus: PaymentStatus.PAID,
+        payments: [PAID_PAYMENT],
       })
 
       expect(
@@ -252,9 +264,14 @@ describe('tournament-team actions', () => {
         expect.objectContaining({
           data: expect.objectContaining({
             status: RegistrationStatus.CANCELLED,
+            paymentStatus: PaymentStatus.FORFEITED,
           }),
         }),
       )
+      expect(mockTxPaymentUpdate).toHaveBeenCalledWith({
+        where: { id: PAID_PAYMENT.id },
+        data: { status: PaymentStatus.FORFEITED },
+      })
       expect(mockTxRegistrationDeleteMany).not.toHaveBeenCalled()
     })
   })
@@ -271,7 +288,7 @@ describe('tournament-team actions', () => {
         await dissolveTeam({ teamId: TEAM_UUID, tournamentId: TOURN_UUID }),
       ).toEqual({
         success: false,
-        message: 'Unauthorized',
+        message: "Vous n'avez pas les droits pour cette action.",
       })
     })
 
@@ -318,7 +335,7 @@ describe('tournament-team actions', () => {
       expect(mockTxTeamDelete).toHaveBeenCalledOnce()
     })
 
-    it('cancels paid registrations when dissolving a team', async () => {
+    it('cancels paid registrations as FORFEITED when dissolving a team', async () => {
       mockGetSession.mockResolvedValue(ADMIN_SESSION)
       mockTeamFindUnique.mockResolvedValue({
         id: TEAM_UUID,
@@ -331,6 +348,7 @@ describe('tournament-team actions', () => {
           userId: CAPTAIN_UUID,
           paymentRequiredSnapshot: true,
           paymentStatus: PaymentStatus.PAID,
+          payments: [PAID_PAYMENT],
         },
       ])
 
@@ -344,9 +362,14 @@ describe('tournament-team actions', () => {
         expect.objectContaining({
           data: expect.objectContaining({
             status: RegistrationStatus.CANCELLED,
+            paymentStatus: PaymentStatus.FORFEITED,
           }),
         }),
       )
+      expect(mockTxPaymentUpdate).toHaveBeenCalledWith({
+        where: { id: PAID_PAYMENT.id },
+        data: { status: PaymentStatus.FORFEITED },
+      })
       expect(mockTxRegistrationDelete).not.toHaveBeenCalled()
     })
   })
