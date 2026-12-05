@@ -262,7 +262,7 @@ const handleCheckoutExpired = async (event: Stripe.Event) => {
   }
 }
 
-const handlePaymentFailed = async (event: Stripe.Event) => {
+const trackPaymentAttemptFailure = async (event: Stripe.Event) => {
   // Safe: this handler is only called from the switch branch for 'payment_intent.payment_failed'
   const paymentIntent = event.data.object as Stripe.PaymentIntent
   const paymentId = paymentIntent.metadata.paymentId
@@ -276,7 +276,6 @@ const handlePaymentFailed = async (event: Stripe.Event) => {
     include: {
       registration: {
         select: {
-          id: true,
           userId: true,
           tournamentId: true,
         },
@@ -288,32 +287,8 @@ const handlePaymentFailed = async (event: Stripe.Event) => {
     return
   }
 
-  await prisma.$transaction(async tx => {
-    await removeUserFromTeam(
-      tx,
-      payment.registration.userId,
-      payment.registration.tournamentId,
-    )
-
-    await tx.payment.update({
-      where: { id: payment.id },
-      data: {
-        status: PaymentStatus.FAILED,
-        stripePaymentIntentId: paymentIntent.id,
-      },
-    })
-
-    await tx.tournamentRegistration.update({
-      where: { id: payment.registration.id },
-      data: {
-        status: RegistrationStatus.EXPIRED,
-        paymentStatus: PaymentStatus.FAILED,
-        expiresAt: new Date(),
-        teamId: null,
-      },
-    })
-  })
-
+  // Checkout can retry the same PaymentIntent after a declined card or failed
+  // authentication. Keep the reservation until Checkout completes or expires.
   const ph = getPostHogServer()
   if (ph) {
     ph.capture({
@@ -611,7 +586,7 @@ export const POST = async (request: Request) => {
         await handleCheckoutExpired(event)
         break
       case 'payment_intent.payment_failed':
-        await handlePaymentFailed(event)
+        await trackPaymentAttemptFailure(event)
         break
       case 'charge.refunded':
         await handleChargeRefunded(event)

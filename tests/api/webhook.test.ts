@@ -874,48 +874,62 @@ describe('POST /api/webhook', () => {
     })
   })
 
-  it('marks registration as expired on payment failure', async () => {
-    mockConstructEvent.mockReturnValue({
-      id: 'evt_failed',
-      type: 'payment_intent.payment_failed',
-      livemode: false,
-      data: {
-        object: {
-          id: 'pi_failed',
-          metadata: { paymentId: PAYMENT_ID },
+  it('keeps the team reservation when a failed payment is retried in the same checkout', async () => {
+    mockConstructEvent
+      .mockReturnValueOnce({
+        id: 'evt_failed',
+        type: 'payment_intent.payment_failed',
+        livemode: false,
+        data: {
+          object: {
+            id: PAYMENT_INTENT_ID,
+            metadata: { paymentId: PAYMENT_ID },
+          },
         },
-      },
-    })
+      })
+      .mockReturnValueOnce({
+        id: 'evt_paid_after_failure',
+        type: 'checkout.session.completed',
+        livemode: false,
+        data: {
+          object: {
+            id: 'cs_test_123',
+            status: 'complete',
+            payment_status: 'paid',
+            amount_total: PAYMENT_AMOUNT,
+            currency: 'chf',
+            metadata: { paymentId: PAYMENT_ID },
+            payment_intent: PAYMENT_INTENT_ID,
+          },
+        },
+      })
 
-    mockPaymentFindUnique.mockResolvedValue({
-      id: PAYMENT_ID,
-      status: PaymentStatus.PENDING,
-      registration: {
-        id: REGISTRATION_ID,
-        userId: USER_ID,
-        tournamentId: TOURNAMENT_ID,
-      },
-    })
+    const failedAttempt = await POST(makeWebhookRequest())
 
-    const response = await POST(makeWebhookRequest())
+    expect(failedAttempt.status).toBe(200)
+    expect(mockPaymentUpdate).not.toHaveBeenCalled()
+    expect(mockRegistrationUpdate).not.toHaveBeenCalled()
+    expect(mockRemoveUserFromTeam).not.toHaveBeenCalled()
 
-    expect(response.status).toBe(200)
-    expect(mockRemoveUserFromTeam).toHaveBeenCalled()
+    const successfulAttempt = await POST(makeWebhookRequest())
+
+    expect(successfulAttempt.status).toBe(200)
     expect(mockPaymentUpdate).toHaveBeenCalledWith({
       where: { id: PAYMENT_ID },
       data: expect.objectContaining({
-        status: PaymentStatus.FAILED,
-        stripePaymentIntentId: 'pi_failed',
+        status: PaymentStatus.PAID,
+        stripePaymentIntentId: PAYMENT_INTENT_ID,
       }),
     })
     expect(mockRegistrationUpdate).toHaveBeenCalledWith({
       where: { id: REGISTRATION_ID },
       data: expect.objectContaining({
-        status: RegistrationStatus.EXPIRED,
-        paymentStatus: PaymentStatus.FAILED,
-        teamId: null,
+        status: RegistrationStatus.CONFIRMED,
+        paymentStatus: PaymentStatus.PAID,
+        expiresAt: null,
       }),
     })
+    expect(mockRemoveUserFromTeam).not.toHaveBeenCalled()
   })
 
   it('skips payment_failed when no paymentId in metadata', async () => {
