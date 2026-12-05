@@ -30,6 +30,53 @@ const TERMINAL_PAYMENT_STATUSES = new Set<PaymentStatus>([
   PaymentStatus.FORFEITED,
 ])
 
+const cancelCheckoutPayment = async (
+  payment: {
+    id: string
+    registration: { id: string; userId: string; tournamentId: string }
+  },
+  stripeReference: {
+    stripeCheckoutSessionId?: string
+    stripePaymentIntentId?: string
+  },
+) =>
+  prisma.$transaction(async tx => {
+    // Claim the payment before touching the team. A replacement can retire this
+    // payment while Stripe's notification is still in flight.
+    const cancelled = await tx.payment.updateMany({
+      where: {
+        id: payment.id,
+        status: { in: [PaymentStatus.PENDING, PaymentStatus.UNPAID] },
+      },
+      data: { status: PaymentStatus.CANCELLED, ...stripeReference },
+    })
+    if (cancelled.count === 0) return false
+
+    const { id, userId, tournamentId } = payment.registration
+    const expired = await tx.tournamentRegistration.updateMany({
+      where: {
+        id,
+        status: RegistrationStatus.PENDING,
+        paymentStatus: PaymentStatus.PENDING,
+        payments: {
+          none: {
+            status: { in: [PaymentStatus.PENDING, PaymentStatus.UNPAID] },
+          },
+        },
+      },
+      data: {
+        status: RegistrationStatus.EXPIRED,
+        paymentStatus: PaymentStatus.CANCELLED,
+        expiresAt: new Date(),
+        teamId: null,
+      },
+    })
+    if (expired.count === 0) return false
+
+    await removeUserFromTeam(tx, userId, tournamentId)
+    return true
+  })
+
 const handleCheckoutCompleted = async (event: Stripe.Event) => {
   const stripe = getStripe()
   // Safe: this handler is only called from the switch branch for 'checkout.session.completed'
@@ -222,31 +269,10 @@ const handleCheckoutExpired = async (event: Stripe.Event) => {
     return
   }
 
-  await prisma.$transaction(async tx => {
-    await removeUserFromTeam(
-      tx,
-      payment.registration.userId,
-      payment.registration.tournamentId,
-    )
-
-    await tx.payment.update({
-      where: { id: payment.id },
-      data: {
-        status: PaymentStatus.CANCELLED,
-        stripeCheckoutSessionId: session.id,
-      },
-    })
-
-    await tx.tournamentRegistration.update({
-      where: { id: payment.registration.id },
-      data: {
-        status: RegistrationStatus.EXPIRED,
-        paymentStatus: PaymentStatus.CANCELLED,
-        expiresAt: new Date(),
-        teamId: null,
-      },
-    })
+  const expired = await cancelCheckoutPayment(payment, {
+    stripeCheckoutSessionId: session.id,
   })
+  if (!expired) return
 
   const ph = getPostHogServer()
   if (ph) {
@@ -468,30 +494,8 @@ const handlePaymentIntentCanceled = async (event: Stripe.Event) => {
     return
   }
 
-  await prisma.$transaction(async tx => {
-    await removeUserFromTeam(
-      tx,
-      payment.registration.userId,
-      payment.registration.tournamentId,
-    )
-
-    await tx.payment.update({
-      where: { id: payment.id },
-      data: {
-        status: PaymentStatus.CANCELLED,
-        stripePaymentIntentId: paymentIntent.id,
-      },
-    })
-
-    await tx.tournamentRegistration.update({
-      where: { id: payment.registration.id },
-      data: {
-        status: RegistrationStatus.EXPIRED,
-        paymentStatus: PaymentStatus.CANCELLED,
-        expiresAt: new Date(),
-        teamId: null,
-      },
-    })
+  await cancelCheckoutPayment(payment, {
+    stripePaymentIntentId: paymentIntent.id,
   })
 }
 

@@ -226,6 +226,7 @@ describe('createTeamAndRegister', () => {
     mockRegistrationFindFirst.mockResolvedValue(null)
     mockRegistrationFindMany.mockResolvedValue([])
     mockTxRegistrationFindUnique.mockResolvedValue({
+      payments: [],
       id: REGISTRATION_ID,
       status: RegistrationStatus.PENDING,
       paymentStatus: PaymentStatus.PENDING,
@@ -532,6 +533,7 @@ describe('joinTeamAndRegister', () => {
     mockRegistrationFindFirst.mockResolvedValue(null)
     mockRegistrationFindMany.mockResolvedValue([])
     mockTxRegistrationFindUnique.mockResolvedValue({
+      payments: [],
       id: REGISTRATION_ID,
       status: RegistrationStatus.PENDING,
       paymentStatus: PaymentStatus.PENDING,

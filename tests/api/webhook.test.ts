@@ -62,7 +62,9 @@ const mockWebhookDelete = vi.fn()
 const mockPaymentFindUnique = vi.fn()
 const mockPaymentFindFirst = vi.fn()
 const mockPaymentUpdate = vi.fn()
+const mockPaymentUpdateMany = vi.fn()
 const mockRegistrationUpdate = vi.fn()
+const mockRegistrationUpdateMany = vi.fn()
 const mockTransaction = vi.fn()
 
 vi.mock('@/lib/core/prisma', () => ({
@@ -125,6 +127,8 @@ describe('POST /api/webhook', () => {
     mockWebhookDelete.mockResolvedValue(undefined)
     mockPaymentIntentRetrieve.mockResolvedValue({ latest_charge: CHARGE_ID })
     mockBalanceTransactionRetrieve.mockResolvedValue({ fee: STRIPE_FEE_AMOUNT })
+    mockPaymentUpdateMany.mockResolvedValue({ count: 1 })
+    mockRegistrationUpdateMany.mockResolvedValue({ count: 1 })
     mockPaymentFindUnique.mockResolvedValue(createPendingPaymentRecord())
     mockPaymentFindFirst.mockResolvedValue({
       id: PAYMENT_ID,
@@ -136,8 +140,14 @@ describe('POST /api/webhook', () => {
     })
     mockTransaction.mockImplementation(async callback =>
       callback({
-        payment: { update: mockPaymentUpdate },
-        tournamentRegistration: { update: mockRegistrationUpdate },
+        payment: {
+          update: mockPaymentUpdate,
+          updateMany: mockPaymentUpdateMany,
+        },
+        tournamentRegistration: {
+          update: mockRegistrationUpdate,
+          updateMany: mockRegistrationUpdateMany,
+        },
       }),
     )
   })
@@ -768,21 +778,79 @@ describe('POST /api/webhook', () => {
 
     expect(response.status).toBe(200)
     expect(mockRemoveUserFromTeam).toHaveBeenCalled()
-    expect(mockPaymentUpdate).toHaveBeenCalledWith({
-      where: { id: PAYMENT_ID },
+    expect(mockPaymentUpdateMany).toHaveBeenCalledWith({
+      where: {
+        id: PAYMENT_ID,
+        status: { in: [PaymentStatus.PENDING, PaymentStatus.UNPAID] },
+      },
       data: expect.objectContaining({
         status: PaymentStatus.CANCELLED,
         stripeCheckoutSessionId: 'cs_expired',
       }),
     })
-    expect(mockRegistrationUpdate).toHaveBeenCalledWith({
-      where: { id: REGISTRATION_ID },
+    expect(mockRegistrationUpdateMany).toHaveBeenCalledWith({
+      where: expect.objectContaining({ id: REGISTRATION_ID }),
       data: expect.objectContaining({
         status: RegistrationStatus.EXPIRED,
         paymentStatus: PaymentStatus.CANCELLED,
         teamId: null,
       }),
     })
+  })
+
+  it('keeps a newer team reservation when the expired payment was retired after the initial read', async () => {
+    mockConstructEvent.mockReturnValue({
+      id: 'evt_stale_expiry',
+      type: 'checkout.session.expired',
+      livemode: false,
+      data: { object: { id: 'cs_old', metadata: { paymentId: PAYMENT_ID } } },
+    })
+    mockPaymentFindFirst.mockResolvedValue({
+      ...createPendingPaymentRecord(),
+      registration: {
+        id: REGISTRATION_ID,
+        userId: USER_ID,
+        tournamentId: TOURNAMENT_ID,
+      },
+    })
+    mockPaymentUpdateMany.mockResolvedValueOnce({ count: 0 })
+
+    expect((await POST(makeWebhookRequest())).status).toBe(200)
+    expect(mockPaymentUpdateMany).toHaveBeenCalledOnce()
+    expect(mockRegistrationUpdateMany).not.toHaveBeenCalled()
+    expect(mockRemoveUserFromTeam).not.toHaveBeenCalled()
+  })
+
+  it('keeps the team when another payment is pending on the registration', async () => {
+    mockConstructEvent.mockReturnValue({
+      id: 'evt_overlapping_expiry',
+      type: 'checkout.session.expired',
+      livemode: false,
+      data: { object: { id: 'cs_old', metadata: { paymentId: PAYMENT_ID } } },
+    })
+    mockPaymentFindFirst.mockResolvedValue({
+      ...createPendingPaymentRecord(),
+      registration: {
+        id: REGISTRATION_ID,
+        userId: USER_ID,
+        tournamentId: TOURNAMENT_ID,
+      },
+    })
+    mockRegistrationUpdateMany.mockResolvedValueOnce({ count: 0 })
+
+    expect((await POST(makeWebhookRequest())).status).toBe(200)
+    expect(mockRegistrationUpdateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          payments: {
+            none: {
+              status: { in: [PaymentStatus.PENDING, PaymentStatus.UNPAID] },
+            },
+          },
+        }),
+      }),
+    )
+    expect(mockRemoveUserFromTeam).not.toHaveBeenCalled()
   })
 
   it('skips checkout.expired when no payment is found or the payment is already terminal', async () => {
@@ -1242,12 +1310,12 @@ describe('POST /api/webhook', () => {
 
     expect(response.status).toBe(200)
     expect(mockRemoveUserFromTeam).toHaveBeenCalled()
-    expect(mockPaymentUpdate).toHaveBeenCalledWith({
-      where: { id: PAYMENT_ID },
+    expect(mockPaymentUpdateMany).toHaveBeenCalledWith({
+      where: expect.objectContaining({ id: PAYMENT_ID }),
       data: expect.objectContaining({ status: PaymentStatus.CANCELLED }),
     })
-    expect(mockRegistrationUpdate).toHaveBeenCalledWith({
-      where: { id: REGISTRATION_ID },
+    expect(mockRegistrationUpdateMany).toHaveBeenCalledWith({
+      where: expect.objectContaining({ id: REGISTRATION_ID }),
       data: expect.objectContaining({
         status: RegistrationStatus.EXPIRED,
         paymentStatus: PaymentStatus.CANCELLED,

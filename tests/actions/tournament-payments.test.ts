@@ -162,6 +162,7 @@ describe('paid tournament registration actions', () => {
     mockRegistrationFindFirst.mockResolvedValue(null)
     mockRegistrationFindMany.mockResolvedValue([])
     mockTxRegistrationFindUnique.mockResolvedValue({
+      payments: [],
       id: 'reg-1',
       status: RegistrationStatus.PENDING,
       paymentStatus: PaymentStatus.PENDING,
@@ -277,6 +278,7 @@ describe('createTeamAndRegister — TEAM free tournament', () => {
     mockRegistrationFindFirst.mockResolvedValue(null)
     mockRegistrationFindMany.mockResolvedValue([])
     mockTxRegistrationFindUnique.mockResolvedValue({
+      payments: [],
       id: 'reg-team-1',
       status: RegistrationStatus.PENDING,
       paymentStatus: PaymentStatus.PENDING,
@@ -484,6 +486,7 @@ describe('joinTeamAndRegister — team full rejection', () => {
     mockRegistrationFindFirst.mockResolvedValue(null)
     mockRegistrationFindMany.mockResolvedValue([])
     mockTxRegistrationFindUnique.mockResolvedValue({
+      payments: [],
       id: 'reg-team-2',
       status: RegistrationStatus.PENDING,
       paymentStatus: PaymentStatus.PENDING,
@@ -597,6 +600,7 @@ describe('paid tournament registration — Stripe failure rollback', () => {
     mockRegistrationFindFirst.mockResolvedValue(null)
     mockRegistrationFindMany.mockResolvedValue([])
     mockTxRegistrationFindUnique.mockResolvedValue({
+      payments: [],
       id: 'reg-1',
       status: RegistrationStatus.PENDING,
       paymentStatus: PaymentStatus.PENDING,

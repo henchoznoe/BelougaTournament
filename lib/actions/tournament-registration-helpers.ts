@@ -21,6 +21,7 @@ import { getStripe } from '@/lib/core/stripe'
 import type { ActionState } from '@/lib/types/actions'
 import { resolveDonationAmount } from '@/lib/utils/donation'
 import { cleanupExpiredPendingRegistrations } from '@/lib/utils/registration-expiry'
+import { expireStripeCheckout } from '@/lib/utils/stripe-checkout'
 import { removeUserFromTeam } from '@/lib/utils/team'
 import {
   type DonationType,
@@ -33,6 +34,7 @@ import {
   type TournamentFormat,
   TournamentStatus,
 } from '@/prisma/generated/prisma/enums'
+import { runSerializableTransaction } from './serializable-transaction'
 
 // ---------------------------------------------------------------------------
 // Local query result types (shared across registration action files)
@@ -94,6 +96,53 @@ export type TeamWithMemberCount = {
 const buildAbsoluteAppUrl = (path: string) =>
   new URL(path, env.NEXT_PUBLIC_APP_URL).toString()
 
+/** Closes old payment attempts before the app changes the player's reservation. */
+export const closePreviousRegistrationCheckout = async (
+  registrationId: string,
+): Promise<ActionState<{ checkoutUrl: string }> | null> => {
+  const payments = await prisma.payment.findMany({
+    where: {
+      registrationId,
+      status: { in: [PaymentStatus.PENDING, PaymentStatus.UNPAID] },
+    },
+    select: { id: true, status: true, stripeCheckoutSessionId: true },
+  })
+
+  for (const payment of payments) {
+    const sessionId = payment.stripeCheckoutSessionId
+    try {
+      const closed = sessionId
+        ? await expireStripeCheckout(sessionId)
+        : payment.status === PaymentStatus.UNPAID
+
+      if (closed) {
+        await prisma.payment.updateMany({
+          where: {
+            id: payment.id,
+            status: payment.status,
+            stripeCheckoutSessionId: sessionId,
+          },
+          data: { status: PaymentStatus.CANCELLED },
+        })
+        continue
+      }
+    } catch (error) {
+      logger.warn(
+        { error, registrationId },
+        'Could not close previous Checkout',
+      )
+    }
+
+    return {
+      success: false,
+      message:
+        'Votre paiement précédent est en cours de vérification. Actualisez votre inscription avant de réessayer.',
+    }
+  }
+
+  return null
+}
+
 /** Creates or refreshes a pending Stripe checkout for a registration. */
 export const startPaidRegistrationCheckout = async ({
   registrationId,
@@ -127,30 +176,7 @@ export const startPaidRegistrationCheckout = async ({
     return { success: false, message: donationResolution.message }
   }
 
-  const existingPendingPayments = await prisma.payment.findMany({
-    where: {
-      registrationId,
-      status: { in: [PaymentStatus.PENDING, PaymentStatus.UNPAID] },
-    },
-    select: {
-      stripeCheckoutSessionId: true,
-    },
-  })
-
   const stripe = getStripe()
-  for (const payment of existingPendingPayments) {
-    if (!payment.stripeCheckoutSessionId) {
-      continue
-    }
-
-    try {
-      await stripe.checkout.sessions.expire(payment.stripeCheckoutSessionId)
-    } catch {
-      // Session may already be completed or expired; the webhook guard below
-      // prevents stale successes from re-confirming cancelled attempts.
-    }
-  }
-
   const expiresAt = new Date(
     Date.now() + REGISTRATION_HOLD_MINUTES * MINUTE_IN_MS,
   )
@@ -161,13 +187,20 @@ export const startPaidRegistrationCheckout = async ({
 
   let payment: { id: string }
   try {
-    payment = await prisma.$transaction(async tx => {
+    payment = await runSerializableTransaction(async tx => {
       const currentRegistration = await tx.tournamentRegistration.findUnique({
         where: { id: registrationId },
         select: {
           id: true,
           status: true,
           paymentStatus: true,
+          payments: {
+            where: {
+              status: { in: [PaymentStatus.PENDING, PaymentStatus.UNPAID] },
+            },
+            select: { id: true },
+            take: 1,
+          },
         },
       })
 
@@ -182,13 +215,9 @@ export const startPaidRegistrationCheckout = async ({
         throw new Error('REGISTRATION_ALREADY_CONFIRMED')
       }
 
-      await tx.payment.updateMany({
-        where: {
-          registrationId,
-          status: { in: [PaymentStatus.PENDING, PaymentStatus.UNPAID] },
-        },
-        data: { status: PaymentStatus.CANCELLED },
-      })
+      if (currentRegistration.payments.length > 0) {
+        throw new Error('CHECKOUT_IN_PROGRESS')
+      }
 
       await tx.tournamentRegistration.update({
         where: { id: registrationId },
@@ -234,6 +263,13 @@ export const startPaidRegistrationCheckout = async ({
       return {
         success: false,
         message: 'Votre inscription est déjà confirmée.',
+      }
+    }
+
+    if (error instanceof Error && error.message === 'CHECKOUT_IN_PROGRESS') {
+      return {
+        success: false,
+        message: 'Un paiement est déjà en cours pour cette inscription.',
       }
     }
 
@@ -301,7 +337,6 @@ export const startPaidRegistrationCheckout = async ({
     await prisma.payment.update({
       where: { id: payment.id },
       data: {
-        status: PaymentStatus.PENDING,
         stripeCheckoutSessionId: session.id,
         stripeCustomerId:
           typeof session.customer === 'string' ? session.customer : null,
@@ -477,7 +512,17 @@ export const upsertRegistrationAttempt = async ({
 
   if (existingRegistration) {
     return tx.tournamentRegistration.update({
-      where: { id: existingRegistration.id },
+      where: {
+        id: existingRegistration.id,
+        ...(isPaid && {
+          status: { not: RegistrationStatus.CONFIRMED },
+          payments: {
+            none: {
+              status: { in: [PaymentStatus.PENDING, PaymentStatus.UNPAID] },
+            },
+          },
+        }),
+      },
       data: {
         fieldValues,
         teamId,

@@ -13,6 +13,7 @@ import { z } from 'zod'
 import { authenticatedAction } from '@/lib/actions/safe-action'
 import { runSerializableTransaction } from '@/lib/actions/serializable-transaction'
 import {
+  closePreviousRegistrationCheckout,
   fetchTournamentForRegistration,
   type RegistrationWithTournament,
   startPaidRegistrationCheckout,
@@ -147,6 +148,13 @@ export const registerForTournament = authenticatedAction({
           success: false,
           message: donationResolution.message,
         }
+      }
+
+      if (existingRegistration) {
+        const checkoutError = await closePreviousRegistrationCheckout(
+          existingRegistration.id,
+        )
+        if (checkoutError) return checkoutError
       }
     }
 

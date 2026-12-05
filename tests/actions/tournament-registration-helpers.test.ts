@@ -42,11 +42,13 @@ vi.mock('@/lib/utils/team', () => ({
 
 const mockCheckoutExpire = vi.fn()
 const mockCheckoutCreate = vi.fn()
+const mockCheckoutRetrieve = vi.fn()
 vi.mock('@/lib/core/stripe', () => ({
   getStripe: () => ({
     checkout: {
       sessions: {
         expire: (...args: unknown[]) => mockCheckoutExpire(...args),
+        retrieve: (...args: unknown[]) => mockCheckoutRetrieve(...args),
         create: (...args: unknown[]) => mockCheckoutCreate(...args),
       },
     },
@@ -104,6 +106,7 @@ const END_DATE = new Date('2026-06-02T18:00:00.000Z')
 const FIELD_VALUES = { 'Riot ID': 'belouga#1234' }
 
 const {
+  closePreviousRegistrationCheckout,
   fetchTournamentForRegistration,
   startPaidRegistrationCheckout,
   upsertRegistrationAttempt,
@@ -404,7 +407,15 @@ describe('upsertRegistrationAttempt', () => {
     })
 
     expect(tx.tournamentRegistration.update).toHaveBeenCalledWith({
-      where: { id: EXISTING_REGISTRATION_ID },
+      where: {
+        id: EXISTING_REGISTRATION_ID,
+        status: { not: RegistrationStatus.CONFIRMED },
+        payments: {
+          none: {
+            status: { in: [PaymentStatus.PENDING, PaymentStatus.UNPAID] },
+          },
+        },
+      },
       data: {
         fieldValues: FIELD_VALUES,
         teamId: 'team-1',
@@ -444,13 +455,19 @@ describe('startPaidRegistrationCheckout', () => {
       id: string
       status: RegistrationStatus
       paymentStatus: PaymentStatus
+      payments?: { id: string }[]
     } | null,
   ) => {
     mockTransaction.mockImplementation(
       async (callback: (tx: unknown) => Promise<unknown>) =>
         callback({
           tournamentRegistration: {
-            findUnique: vi.fn().mockResolvedValue(currentRegistration),
+            findUnique: vi.fn().mockResolvedValue(
+              currentRegistration && {
+                payments: [],
+                ...currentRegistration,
+              },
+            ),
             update: mockRegistrationUpdate,
           },
           payment: {
@@ -506,18 +523,12 @@ describe('startPaidRegistrationCheckout', () => {
     expect(mockPaymentFindMany).not.toHaveBeenCalled()
   })
 
-  it('should ignore pending payments without a checkout session id before creating a new checkout', async () => {
-    mockPaymentFindMany.mockResolvedValue([{ stripeCheckoutSessionId: null }])
+  it('rejects a second checkout while another request is preparing it', async () => {
     createCheckoutTransaction({
       id: EXISTING_REGISTRATION_ID,
       status: RegistrationStatus.PENDING,
       paymentStatus: PaymentStatus.PENDING,
-    })
-    mockPaymentCreate.mockResolvedValue({ id: 'payment-1' })
-    mockCheckoutCreate.mockResolvedValue({
-      id: 'cs_test_1',
-      url: 'https://checkout.stripe.test/session',
-      customer: null,
+      payments: [{ id: 'payment-in-progress' }],
     })
 
     const result = await startPaidRegistrationCheckout({
@@ -527,12 +538,9 @@ describe('startPaidRegistrationCheckout', () => {
       returnPath: RETURN_PATH,
     })
 
-    expect(result).toEqual({
-      success: true,
-      message: 'Redirection vers Stripe…',
-      data: { checkoutUrl: 'https://checkout.stripe.test/session' },
-    })
-    expect(mockCheckoutExpire).not.toHaveBeenCalled()
+    expect(result.success).toBe(false)
+    expect(mockPaymentCreate).not.toHaveBeenCalled()
+    expect(mockCheckoutCreate).not.toHaveBeenCalled()
   })
 
   it('should build checkout URLs with an ampersand when the return path already contains a query string', async () => {
@@ -579,7 +587,6 @@ describe('startPaidRegistrationCheckout', () => {
     expect(mockPaymentUpdate).toHaveBeenCalledWith({
       where: { id: 'payment-1' },
       data: {
-        status: PaymentStatus.PENDING,
         stripeCheckoutSessionId: 'cs_test_3',
         stripeCustomerId: null,
       },
@@ -611,43 +618,10 @@ describe('startPaidRegistrationCheckout', () => {
     expect(mockPaymentUpdate).toHaveBeenCalledWith({
       where: { id: 'payment-2' },
       data: {
-        status: PaymentStatus.PENDING,
         stripeCheckoutSessionId: 'cs_test_4',
         stripeCustomerId: 'cus_string',
       },
     })
-  })
-
-  it('should continue checkout creation when expiring an old Stripe session fails', async () => {
-    mockPaymentFindMany.mockResolvedValue([
-      { stripeCheckoutSessionId: 'cs_old_pending' },
-    ])
-    mockCheckoutExpire.mockRejectedValue(new Error('session already closed'))
-    createCheckoutTransaction({
-      id: EXISTING_REGISTRATION_ID,
-      status: RegistrationStatus.PENDING,
-      paymentStatus: PaymentStatus.PENDING,
-    })
-    mockPaymentCreate.mockResolvedValue({ id: 'payment-1' })
-    mockCheckoutCreate.mockResolvedValue({
-      id: 'cs_test_2',
-      url: 'https://checkout.stripe.test/session-2',
-      customer: null,
-    })
-
-    const result = await startPaidRegistrationCheckout({
-      registrationId: EXISTING_REGISTRATION_ID,
-      tournament: createPaidTournament(),
-      userId: USER_ID,
-      returnPath: RETURN_PATH,
-    })
-
-    expect(result).toEqual({
-      success: true,
-      message: 'Redirection vers Stripe…',
-      data: { checkoutUrl: 'https://checkout.stripe.test/session-2' },
-    })
-    expect(mockCheckoutExpire).toHaveBeenCalledWith('cs_old_pending')
   })
 
   it('should return a friendly error when the registration no longer exists inside the transaction', async () => {
@@ -761,5 +735,69 @@ describe('startPaidRegistrationCheckout', () => {
         returnPath: RETURN_PATH,
       }),
     ).rejects.toThrow('transaction exploded')
+  })
+})
+
+describe('closePreviousRegistrationCheckout', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    mockPaymentFindMany.mockResolvedValue([
+      {
+        id: 'payment-old',
+        status: PaymentStatus.PENDING,
+        stripeCheckoutSessionId: 'cs_old',
+      },
+    ])
+  })
+
+  it('retires the old payment after Stripe has expired the session', async () => {
+    mockCheckoutExpire.mockResolvedValue({ status: 'expired' })
+
+    await expect(
+      closePreviousRegistrationCheckout(EXISTING_REGISTRATION_ID),
+    ).resolves.toBeNull()
+
+    expect(mockCheckoutExpire).toHaveBeenCalledWith('cs_old')
+    expect(mockPaymentUpdateMany).toHaveBeenCalledWith({
+      where: {
+        id: 'payment-old',
+        status: PaymentStatus.PENDING,
+        stripeCheckoutSessionId: 'cs_old',
+      },
+      data: { status: PaymentStatus.CANCELLED },
+    })
+    expect(mockPaymentUpdateMany.mock.invocationCallOrder[0]).toBeGreaterThan(
+      mockCheckoutExpire.mock.invocationCallOrder[0],
+    )
+  })
+
+  it('retires a session that Stripe already expired', async () => {
+    mockCheckoutExpire.mockRejectedValue(new Error('Session already closed'))
+    mockCheckoutRetrieve.mockResolvedValue({ status: 'expired' })
+
+    await expect(
+      closePreviousRegistrationCheckout(EXISTING_REGISTRATION_ID),
+    ).resolves.toBeNull()
+    expect(mockPaymentUpdateMany).toHaveBeenCalledOnce()
+  })
+
+  it('preserves a completed Checkout while its confirmation is in flight', async () => {
+    mockCheckoutExpire.mockRejectedValue(new Error('Session already closed'))
+    mockCheckoutRetrieve.mockResolvedValue({ status: 'complete' })
+
+    await expect(
+      closePreviousRegistrationCheckout(EXISTING_REGISTRATION_ID),
+    ).resolves.toMatchObject({ success: false })
+    expect(mockPaymentUpdateMany).not.toHaveBeenCalled()
+  })
+
+  it('preserves the payment while Stripe state is unavailable', async () => {
+    mockCheckoutExpire.mockRejectedValue(new Error('Stripe unavailable'))
+    mockCheckoutRetrieve.mockRejectedValue(new Error('Stripe unavailable'))
+
+    await expect(
+      closePreviousRegistrationCheckout(EXISTING_REGISTRATION_ID),
+    ).resolves.toMatchObject({ success: false })
+    expect(mockPaymentUpdateMany).not.toHaveBeenCalled()
   })
 })
