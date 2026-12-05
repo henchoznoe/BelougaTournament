@@ -543,6 +543,25 @@ describe('startPaidRegistrationCheckout', () => {
     expect(mockCheckoutCreate).not.toHaveBeenCalled()
   })
 
+  it('does not reopen an expired reservation when preparing Stripe Checkout', async () => {
+    createCheckoutTransaction({
+      id: EXISTING_REGISTRATION_ID,
+      status: RegistrationStatus.EXPIRED,
+      paymentStatus: PaymentStatus.CANCELLED,
+    })
+
+    const result = await startPaidRegistrationCheckout({
+      registrationId: EXISTING_REGISTRATION_ID,
+      tournament: createPaidTournament(),
+      userId: USER_ID,
+      returnPath: RETURN_PATH,
+    })
+
+    expect(result.success).toBe(false)
+    expect(mockPaymentCreate).not.toHaveBeenCalled()
+    expect(mockCheckoutCreate).not.toHaveBeenCalled()
+  })
+
   it('should build checkout URLs with an ampersand when the return path already contains a query string', async () => {
     mockPaymentFindMany.mockResolvedValue([])
     createCheckoutTransaction({
@@ -573,7 +592,7 @@ describe('startPaidRegistrationCheckout', () => {
         success_url:
           'https://belouga.test/tournaments/belouga-cup?foo=bar&stripe=success',
         cancel_url:
-          'https://belouga.test/tournaments/belouga-cup?foo=bar&stripe=cancelled',
+          'https://belouga.test/tournaments/belouga-cup?foo=bar&stripe=cancelled&stripe_payment=payment-1',
         line_items: [
           expect.objectContaining({
             price_data: expect.objectContaining({

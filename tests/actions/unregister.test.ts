@@ -46,6 +46,11 @@ vi.mock('next/cache', () => ({
 }))
 
 const mockRefundsCreate = vi.fn()
+const mockReleasePendingRegistration = vi.fn()
+vi.mock('@/lib/utils/registration-expiry', () => ({
+  releasePendingRegistration: (...args: unknown[]) =>
+    mockReleasePendingRegistration(...args),
+}))
 vi.mock('@/lib/core/stripe', () => ({
   REGISTRATION_HOLD_MINUTES: 15,
   getStripe: () => ({
@@ -148,6 +153,45 @@ const makeSoloPaidRegistration = (refundEligible: boolean) => ({
       : RefundPolicyType.NONE,
     refundDeadlineDays: refundEligible ? 30 : null,
   },
+})
+
+describe('unregisterFromTournament — pending payment', () => {
+  it('preserves the registration when Stripe has not confirmed checkout expiration', async () => {
+    vi.clearAllMocks()
+    mockGetSession.mockResolvedValue(makeSession())
+    const registration = makeSoloPaidRegistration(false)
+    const payment = {
+      ...registration.payments[0],
+      status: PaymentStatus.PENDING,
+      stripeCheckoutSessionId: 'cs_test_current',
+    }
+    mockRegistrationFindUnique.mockResolvedValue({
+      ...registration,
+      status: RegistrationStatus.PENDING,
+      paymentStatus: PaymentStatus.PENDING,
+      payments: [payment],
+      expiresAt: new Date(0),
+      tournament: {
+        ...registration.tournament,
+        startDate: new Date('2099-01-01'),
+      },
+    })
+    mockReleasePendingRegistration.mockResolvedValue('unverified')
+
+    expect(
+      (await unregisterFromTournament({ tournamentId: TOURNAMENT_UUID }))
+        .success,
+    ).toBe(false)
+    expect(mockReleasePendingRegistration).toHaveBeenCalledWith({
+      id: registration.id,
+      userId: USER_UUID,
+      tournamentId: TOURNAMENT_UUID,
+      expiresAt: new Date(0),
+      payments: [payment],
+    })
+    expect(mockTransaction).not.toHaveBeenCalled()
+    expect(mockRefundsCreate).not.toHaveBeenCalled()
+  })
 })
 
 // ---------------------------------------------------------------------------

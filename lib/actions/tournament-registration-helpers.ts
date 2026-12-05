@@ -92,10 +92,6 @@ export type TeamWithMemberCount = {
 // Helpers
 // ---------------------------------------------------------------------------
 
-/** Builds an absolute URL from an application-relative path. */
-const buildAbsoluteAppUrl = (path: string) =>
-  new URL(path, env.NEXT_PUBLIC_APP_URL).toString()
-
 /** Closes old payment attempts before the app changes the player's reservation. */
 export const closePreviousRegistrationCheckout = async (
   registrationId: string,
@@ -215,6 +211,10 @@ export const startPaidRegistrationCheckout = async ({
         throw new Error('REGISTRATION_ALREADY_CONFIRMED')
       }
 
+      if (currentRegistration.status !== RegistrationStatus.PENDING) {
+        throw new Error('REGISTRATION_NOT_PENDING')
+      }
+
       if (currentRegistration.payments.length > 0) {
         throw new Error('CHECKOUT_IN_PROGRESS')
       }
@@ -273,21 +273,33 @@ export const startPaidRegistrationCheckout = async ({
       }
     }
 
+    if (
+      error instanceof Error &&
+      error.message === 'REGISTRATION_NOT_PENDING'
+    ) {
+      return {
+        success: false,
+        message: 'Votre réservation a expiré. Relancez votre inscription.',
+      }
+    }
+
     throw error
   }
 
   try {
+    const successUrl = new URL(returnPath, env.NEXT_PUBLIC_APP_URL)
+    successUrl.searchParams.set('stripe', 'success')
+    const cancelUrl = new URL(returnPath, env.NEXT_PUBLIC_APP_URL)
+    cancelUrl.searchParams.set('stripe', 'cancelled')
+    cancelUrl.searchParams.set('stripe_payment', payment.id)
+
     const session = await stripe.checkout.sessions.create(
       {
         mode: 'payment',
         consent_collection: { terms_of_service: 'required' },
         client_reference_id: registrationId,
-        success_url: buildAbsoluteAppUrl(
-          `${returnPath}${returnPath.includes('?') ? '&' : '?'}stripe=success`,
-        ),
-        cancel_url: buildAbsoluteAppUrl(
-          `${returnPath}${returnPath.includes('?') ? '&' : '?'}stripe=cancelled`,
-        ),
+        success_url: successUrl.toString(),
+        cancel_url: cancelUrl.toString(),
         expires_at: Math.floor(expiresAt.getTime() / SECOND_IN_MS),
         currency: currency.toLowerCase(),
         line_items: [

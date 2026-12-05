@@ -22,11 +22,13 @@ import {
 } from '@/lib/actions/tournament-registration-helpers'
 import { getPostHogServer } from '@/lib/core/posthog'
 import prisma from '@/lib/core/prisma'
-import { getStripe } from '@/lib/core/stripe'
 import type { ActionState } from '@/lib/types/actions'
 import { resolveDonationAmount } from '@/lib/utils/donation'
-import { cleanupExpiredPendingRegistrations } from '@/lib/utils/registration-expiry'
-import { removeUserFromTeam } from '@/lib/utils/team'
+import {
+  cleanupExpiredPendingRegistrations,
+  pendingRegistrationReleaseSelect,
+  releasePendingRegistration,
+} from '@/lib/utils/registration-expiry'
 import { validateFieldValues } from '@/lib/utils/tournament-helpers'
 import {
   cancelPendingRegistrationSchema,
@@ -34,7 +36,6 @@ import {
   updateRegistrationFieldsSchema,
 } from '@/lib/validations/tournaments'
 import {
-  PaymentStatus,
   RegistrationStatus,
   RegistrationType,
   TournamentFormat,
@@ -224,10 +225,7 @@ export const registerForTournament = authenticatedAction({
 
 /**
  * Cancels a PENDING (unpaid) registration for the current user.
- * Called when the user returns from Stripe with ?stripe=cancelled.
- * Expires the Stripe checkout session (if still active), removes the user from
- * any team, then marks the payment as CANCELLED and the registration as EXPIRED.
- * Idempotent: silently succeeds when no PENDING registration is found.
+ * Called on the Stripe cancel URL, which identifies the specific checkout.
  */
 export const cancelMyPendingRegistrationForTournament = authenticatedAction({
   schema: cancelPendingRegistrationSchema,
@@ -238,50 +236,32 @@ export const cancelMyPendingRegistrationForTournament = authenticatedAction({
       where: {
         tournamentId_userId: { tournamentId: data.tournamentId, userId },
       },
-      select: { id: true, status: true, teamId: true },
+      select: { ...pendingRegistrationReleaseSelect, status: true },
     })
 
     if (!registration || registration.status !== RegistrationStatus.PENDING) {
       return { success: true, message: 'Aucune inscription en attente.' }
     }
 
-    const pendingPayment = await prisma.payment.findFirst({
-      where: { registrationId: registration.id, status: PaymentStatus.PENDING },
-      orderBy: { createdAt: 'desc' },
-      select: { id: true, stripeCheckoutSessionId: true },
-    })
-
-    // Expire the Stripe checkout session if still active (best-effort)
-    if (pendingPayment?.stripeCheckoutSessionId) {
-      try {
-        const stripe = getStripe()
-        await stripe.checkout.sessions.expire(
-          pendingPayment.stripeCheckoutSessionId,
-        )
-      } catch {
-        // Session may already be expired or completed; non-fatal
+    const [payment] = registration.payments
+    if (
+      registration.payments.length !== 1 ||
+      payment?.id !== data.paymentId ||
+      !payment.stripeCheckoutSessionId
+    ) {
+      return {
+        success: true,
+        message: 'Cette tentative de paiement n’est plus active.',
       }
     }
 
-    await prisma.$transaction(async tx => {
-      await removeUserFromTeam(tx, userId, data.tournamentId)
-
-      if (pendingPayment) {
-        await tx.payment.update({
-          where: { id: pendingPayment.id },
-          data: { status: PaymentStatus.CANCELLED },
-        })
+    const result = await releasePendingRegistration(registration)
+    if (result === 'unverified') {
+      return {
+        success: false,
+        message: 'Le paiement est en cours de vérification auprès de Stripe.',
       }
-
-      await tx.tournamentRegistration.update({
-        where: { id: registration.id },
-        data: {
-          status: RegistrationStatus.EXPIRED,
-          paymentStatus: PaymentStatus.CANCELLED,
-          expiresAt: new Date(),
-        },
-      })
-    })
+    }
 
     return { success: true, message: 'Inscription annulée.' }
   },

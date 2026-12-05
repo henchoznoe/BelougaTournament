@@ -42,23 +42,26 @@ export const PaymentReturnFeedback = ({
   const [cancelError, setCancelError] = useState(false)
   const handled = useRef<string | null>(null)
   const requested = params.get('stripe')
+  const paymentId = params.get('stripe_payment')
 
   useEffect(() => {
+    const returnKey = `${tournamentId}:${requested}:${paymentId}`
     if (
       (requested !== 'success' && requested !== 'cancelled') ||
-      handled.current === `${tournamentId}:${requested}`
+      handled.current === returnKey
     )
       return
-    handled.current = `${tournamentId}:${requested}`
+    handled.current = returnKey
     setIntent(requested)
     const clean = new URLSearchParams(params.toString())
     clean.delete('stripe')
+    clean.delete('stripe_payment')
     router.replace(`${pathname}${clean.size ? `?${clean}` : ''}#inscription`, {
       scroll: false,
     })
-    if (requested === 'cancelled') {
+    if (requested === 'cancelled' && paymentId) {
       setCancelling(true)
-      void cancelMyPendingRegistrationForTournament({ tournamentId })
+      void cancelMyPendingRegistrationForTournament({ tournamentId, paymentId })
         .then(async result => {
           setCancelled(result.success)
           setCancelError(!result.success)
@@ -69,7 +72,7 @@ export const PaymentReturnFeedback = ({
     } else {
       void onRefresh()
     }
-  }, [requested, params, pathname, router, tournamentId, onRefresh])
+  }, [requested, paymentId, params, pathname, router, tournamentId, onRefresh])
 
   if (!intent) return null
   const verifiedFeedback = getPaymentReturnFeedback(
@@ -77,6 +80,7 @@ export const PaymentReturnFeedback = ({
     intent === 'cancelled',
     cancelled,
   )
+  const showCancelError = cancelError && verifiedFeedback.tone !== 'success'
   const feedback =
     loading || cancelling
       ? {
@@ -87,18 +91,18 @@ export const PaymentReturnFeedback = ({
       : verifiedFeedback
   return (
     <ActionFeedback
-      tone={error || cancelError ? 'error' : feedback.tone}
+      tone={error || showCancelError ? 'error' : feedback.tone}
       title={
         error
           ? 'Vérification indisponible'
-          : cancelError
+          : showCancelError
             ? 'Annulation non confirmée'
             : feedback.title
       }
     >
       <p>
         {error ||
-          (cancelError
+          (showCancelError
             ? 'Nous ne pouvons pas confirmer la libération de votre place. Consultez votre espace joueur ou contactez l’organisation.'
             : feedback.message)}
       </p>

@@ -296,9 +296,13 @@ try {
     'Signed webhook refreshes the first public read; duplicate delivery does not duplicate payment',
   )
 
+  const memberPayment = await prisma.payment.findFirstOrThrow({
+    where: { registration: { userId: member.user.id, tournamentId } },
+    orderBy: { createdAt: 'desc' },
+  })
   await action(
     'cancelMyPendingRegistrationForTournament',
-    { tournamentId },
+    { tournamentId, paymentId: memberPayment.id },
     member.cookie,
   )
   assert.equal((await participation()).available.length, 1)

@@ -65,6 +65,7 @@ export const unregisterFromTournamentSchema = z.object({
 /** Schema for a player cancelling a pending (unpaid) registration checkout. */
 export const cancelPendingRegistrationSchema = z.object({
   tournamentId: z.uuid('ID de tournoi invalide.'),
+  paymentId: z.uuid('ID de paiement invalide.'),
 })
 
 /** Schema for a captain updating their team name. */

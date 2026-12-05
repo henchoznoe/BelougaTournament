@@ -15,6 +15,7 @@ import { getPostHogServer } from '@/lib/core/posthog'
 import prisma from '@/lib/core/prisma'
 import type { ActionState } from '@/lib/types/actions'
 import type { TeamMemberWithTeam } from '@/lib/types/team'
+import { releasePendingRegistration } from '@/lib/utils/registration-expiry'
 import { refundPaymentViaStripe } from '@/lib/utils/stripe-refund'
 import { handleCaptainSuccession } from '@/lib/utils/team'
 import { isRefundEligible } from '@/lib/utils/tournament-helpers'
@@ -22,7 +23,7 @@ import { unregisterFromTournamentSchema } from '@/lib/validations/tournaments'
 import {
   PaymentStatus,
   type RefundPolicyType,
-  type RegistrationStatus,
+  RegistrationStatus,
   TournamentFormat,
   TournamentStatus,
 } from '@/prisma/generated/prisma/enums'
@@ -34,6 +35,7 @@ import {
 /** Registration with minimal tournament info. Used by unregisterFromTournament. */
 type RegistrationWithTournamentInfo = {
   id: string
+  expiresAt: Date | null
   paymentStatus: PaymentStatus
   status: RegistrationStatus
   paymentRequiredSnapshot: boolean
@@ -48,6 +50,7 @@ type RegistrationWithTournamentInfo = {
     donationAmount: number | null
     stripePaymentIntentId: string | null
     stripeChargeId: string | null
+    stripeCheckoutSessionId: string | null
   }[]
   tournament: {
     status: TournamentStatus
@@ -88,6 +91,7 @@ export const unregisterFromTournament = authenticatedAction({
             donationAmount: true,
             stripePaymentIntentId: true,
             stripeChargeId: true,
+            stripeCheckoutSessionId: true,
           },
         },
         tournament: {
@@ -122,6 +126,33 @@ export const unregisterFromTournament = authenticatedAction({
     }
 
     const latestPayment = registration.payments[0] ?? null
+
+    if (
+      registration.status === RegistrationStatus.PENDING &&
+      registration.paymentRequiredSnapshot
+    ) {
+      const pendingPayments = registration.payments.filter(
+        payment =>
+          payment.status === PaymentStatus.PENDING ||
+          payment.status === PaymentStatus.UNPAID,
+      )
+      const result = await releasePendingRegistration({
+        id: registration.id,
+        tournamentId: data.tournamentId,
+        userId,
+        expiresAt: registration.expiresAt,
+        payments: pendingPayments,
+      })
+
+      if (result === 'released') {
+        return { success: true, message: 'Votre inscription a été annulée.' }
+      }
+      return {
+        success: false,
+        message:
+          'Votre inscription est en cours de vérification. Actualisez votre espace joueur avant de réessayer.',
+      }
+    }
 
     // Use the snapshot captured at registration time so an admin can't shift
     // the refund window after a user has already purchased. Fall back to the

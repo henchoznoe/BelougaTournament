@@ -79,7 +79,7 @@ const cancelCheckoutPayment = async (
 
 const handleCheckoutCompleted = async (event: Stripe.Event) => {
   const stripe = getStripe()
-  // Safe: this handler is only called from the switch branch for 'checkout.session.completed'
+  // Both Checkout completion events carry a Checkout Session snapshot.
   const session = event.data.object as Stripe.Checkout.Session
   const paymentId = session.metadata?.paymentId
 
@@ -240,8 +240,8 @@ const handleCheckoutCompleted = async (event: Stripe.Event) => {
   }
 }
 
-const handleCheckoutExpired = async (event: Stripe.Event) => {
-  // Safe: this handler is only called from the switch branch for 'checkout.session.expired'
+const handleCheckoutClosedUnpaid = async (event: Stripe.Event) => {
+  // Checkout expiration and the final failure of a delayed payment both release the reservation.
   const session = event.data.object as Stripe.Checkout.Session
 
   const payment = await prisma.payment.findFirst({
@@ -278,7 +278,10 @@ const handleCheckoutExpired = async (event: Stripe.Event) => {
   if (ph) {
     ph.capture({
       distinctId: payment.registration.userId,
-      event: 'payment_expired',
+      event:
+        event.type === 'checkout.session.expired'
+          ? 'payment_expired'
+          : 'payment_failed',
       properties: {
         payment_id: payment.id,
         tournament_id: payment.registration.tournamentId,
@@ -584,10 +587,12 @@ export const POST = async (request: Request) => {
   try {
     switch (event.type) {
       case 'checkout.session.completed':
+      case 'checkout.session.async_payment_succeeded':
         await handleCheckoutCompleted(event)
         break
       case 'checkout.session.expired':
-        await handleCheckoutExpired(event)
+      case 'checkout.session.async_payment_failed':
+        await handleCheckoutClosedUnpaid(event)
         break
       case 'payment_intent.payment_failed':
         await trackPaymentAttemptFailure(event)

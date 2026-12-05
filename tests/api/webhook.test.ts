@@ -152,10 +152,13 @@ describe('POST /api/webhook', () => {
     )
   })
 
-  it('confirms a pending registration on checkout completion', async () => {
+  it.each([
+    'checkout.session.completed',
+    'checkout.session.async_payment_succeeded',
+  ])('confirms a pending registration on %s', async type => {
     mockConstructEvent.mockReturnValue({
       id: 'evt_1',
-      type: 'checkout.session.completed',
+      type,
       livemode: false,
       data: {
         object: {
@@ -750,10 +753,13 @@ describe('POST /api/webhook', () => {
     expect(mockWebhookCreate).not.toHaveBeenCalled()
   })
 
-  it('cancels registration on checkout expiration', async () => {
+  it.each([
+    'checkout.session.expired',
+    'checkout.session.async_payment_failed',
+  ])('cancels the reservation on %s', async type => {
     mockConstructEvent.mockReturnValue({
       id: 'evt_expired',
-      type: 'checkout.session.expired',
+      type,
       livemode: false,
       data: {
         object: {

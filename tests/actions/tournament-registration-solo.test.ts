@@ -61,12 +61,14 @@ vi.mock('next/cache', () => ({
 
 const mockCheckoutSessionsCreate = vi.fn()
 const mockCheckoutSessionsExpire = vi.fn()
+const mockCheckoutSessionsRetrieve = vi.fn()
 vi.mock('@/lib/core/stripe', () => ({
   getStripe: () => ({
     checkout: {
       sessions: {
         create: (...args: unknown[]) => mockCheckoutSessionsCreate(...args),
         expire: (...args: unknown[]) => mockCheckoutSessionsExpire(...args),
+        retrieve: (...args: unknown[]) => mockCheckoutSessionsRetrieve(...args),
       },
     },
   }),
@@ -81,7 +83,6 @@ const mockTxRegistrationFindUnique = vi.fn()
 const mockRegistrationCount = vi.fn()
 const mockRegistrationCreate = vi.fn()
 const mockRegistrationUpdate = vi.fn()
-const mockPaymentFindFirst = vi.fn()
 const mockPaymentFindMany = vi.fn()
 const mockPaymentUpdateMany = vi.fn()
 const mockPaymentCreate = vi.fn()
@@ -108,7 +109,6 @@ vi.mock('@/lib/core/prisma', () => ({
       update: (...a: unknown[]) => mockRegistrationUpdate(...a),
     },
     payment: {
-      findFirst: (...a: unknown[]) => mockPaymentFindFirst(...a),
       findMany: (...a: unknown[]) => mockPaymentFindMany(...a),
       updateMany: (...a: unknown[]) => mockPaymentUpdateMany(...a),
       create: (...a: unknown[]) => mockPaymentCreate(...a),
@@ -430,15 +430,16 @@ describe('registerForTournament', () => {
   })
 
   it('cleans up expired pending registrations before allowing a new registration', async () => {
-    mockRegistrationFindMany.mockResolvedValue([
-      { id: 'expired-reg', tournamentId: 'old-tournament' },
-    ])
-    mockTxRegistrationFindUnique.mockResolvedValueOnce({
+    const staleRegistration = {
       id: 'expired-reg',
+      userId: USER_ID,
       status: RegistrationStatus.PENDING,
       tournamentId: 'old-tournament',
       expiresAt: new Date('2026-04-15T11:00:00.000Z'),
-    })
+      payments: [],
+    }
+    mockRegistrationFindMany.mockResolvedValue([staleRegistration])
+    mockTxRegistrationFindUnique.mockResolvedValueOnce(staleRegistration)
 
     const result = await registerForTournament({
       tournamentId: TOURNAMENT_ID,
@@ -761,15 +762,19 @@ describe('cancelMyPendingRegistrationForTournament', () => {
     vi.setSystemTime(new Date('2026-04-15T12:00:00.000Z'))
 
     mockGetSession.mockResolvedValue(makeSession())
-    mockRegistrationFindUnique.mockResolvedValue({
+    const registration = {
       id: REGISTRATION_ID,
+      userId: USER_ID,
+      tournamentId: TOURNAMENT_ID,
       status: RegistrationStatus.PENDING,
-      teamId: null,
-    })
-    mockPaymentFindFirst.mockResolvedValue({
-      id: PAYMENT_ID,
-      stripeCheckoutSessionId: STRIPE_SESSION_ID,
-    })
+      paymentStatus: PaymentStatus.PENDING,
+      expiresAt: new Date('2026-04-15T12:30:00Z'),
+      payments: [
+        { id: PAYMENT_ID, stripeCheckoutSessionId: STRIPE_SESSION_ID },
+      ],
+    }
+    mockRegistrationFindUnique.mockResolvedValue(registration)
+    mockTxRegistrationFindUnique.mockResolvedValue(registration)
     mockCheckoutSessionsExpire.mockResolvedValue({})
     makeTxMock()
   })
@@ -779,6 +784,7 @@ describe('cancelMyPendingRegistrationForTournament', () => {
   it('should cancel a pending registration and expire the Stripe session', async () => {
     const result = await cancelMyPendingRegistrationForTournament({
       tournamentId: TOURNAMENT_ID,
+      paymentId: PAYMENT_ID,
     })
 
     expect(result.success).toBe(true)
@@ -795,6 +801,7 @@ describe('cancelMyPendingRegistrationForTournament', () => {
 
     const result = await cancelMyPendingRegistrationForTournament({
       tournamentId: TOURNAMENT_ID,
+      paymentId: PAYMENT_ID,
     })
 
     expect(result.success).toBe(true)
@@ -811,51 +818,54 @@ describe('cancelMyPendingRegistrationForTournament', () => {
 
     const result = await cancelMyPendingRegistrationForTournament({
       tournamentId: TOURNAMENT_ID,
+      paymentId: PAYMENT_ID,
     })
 
     expect(result.success).toBe(true)
     expect(mockCheckoutSessionsExpire).not.toHaveBeenCalled()
   })
 
-  it('should still cancel registration even when Stripe session expiry fails', async () => {
-    // Stripe expiry is best-effort: failure must not abort the cancellation
-    mockCheckoutSessionsExpire.mockRejectedValue(new Error('Stripe error'))
+  it('keeps the reservation when the checkout has already completed', async () => {
+    mockCheckoutSessionsExpire.mockRejectedValueOnce(
+      new Error('Stripe session closed'),
+    )
+    mockCheckoutSessionsRetrieve.mockResolvedValueOnce({ status: 'complete' })
 
     const result = await cancelMyPendingRegistrationForTournament({
       tournamentId: TOURNAMENT_ID,
+      paymentId: PAYMENT_ID,
     })
 
-    expect(result.success).toBe(true)
-    expect(mockRegistrationUpdate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({ status: RegistrationStatus.EXPIRED }),
-      }),
-    )
+    expect(result.success).toBe(false)
+    expect(mockCheckoutSessionsRetrieve).toHaveBeenCalledWith(STRIPE_SESSION_ID)
+    expect(mockRegistrationUpdate).not.toHaveBeenCalled()
+    expect(mockPaymentUpdateMany).not.toHaveBeenCalled()
   })
 
   it('should cancel the pending payment record within the transaction', async () => {
     const result = await cancelMyPendingRegistrationForTournament({
       tournamentId: TOURNAMENT_ID,
+      paymentId: PAYMENT_ID,
     })
 
     expect(result.success).toBe(true)
-    expect(mockPaymentUpdate).toHaveBeenCalledWith(
+    expect(mockPaymentUpdateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: PAYMENT_ID },
+        where: expect.objectContaining({ registrationId: REGISTRATION_ID }),
         data: expect.objectContaining({ status: PaymentStatus.CANCELLED }),
       }),
     )
   })
 
-  it('should cancel registration without touching Stripe when no payment record exists', async () => {
-    mockPaymentFindFirst.mockResolvedValue(null)
-
+  it('does not cancel the current checkout from an old Stripe return', async () => {
     const result = await cancelMyPendingRegistrationForTournament({
       tournamentId: TOURNAMENT_ID,
+      paymentId: '44444444-4444-4444-8444-444444444444',
     })
 
     expect(result.success).toBe(true)
     expect(mockCheckoutSessionsExpire).not.toHaveBeenCalled()
-    expect(mockPaymentUpdate).not.toHaveBeenCalled()
+    expect(mockPaymentUpdateMany).not.toHaveBeenCalled()
+    expect(mockRegistrationUpdate).not.toHaveBeenCalled()
   })
 })

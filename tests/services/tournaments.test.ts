@@ -21,6 +21,9 @@ vi.mock('next/server', () => ({
 vi.mock('@/lib/core/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }))
+vi.mock('@/lib/utils/stripe-checkout', () => ({
+  expireStripeCheckout: vi.fn(),
+}))
 
 const mockFindMany = vi.fn()
 const mockFindUnique = vi.fn()
